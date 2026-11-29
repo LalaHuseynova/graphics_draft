@@ -1,0 +1,247 @@
+<div id="katamari-camera-diagram">
+  <style>
+    #katamari-camera-diagram {
+      display: grid;
+      gap: var(--font-size-base, 1rem);
+      color: var(--foreground, CanvasText);
+    }
+    #katamari-camera-diagram .views,
+    #katamari-camera-diagram .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+      gap: var(--font-size-base, 1rem);
+    }
+    #katamari-camera-diagram .views h3 { text-align: center; }
+    #katamari-camera-diagram svg { display: block; width: 100%; }
+    #katamari-camera-diagram svg text { fill: currentColor; }
+    #katamari-camera-diagram .guide {
+      stroke: var(--muted-foreground, GrayText);
+      stroke-width: 1;
+      stroke-dasharray: 3 4;
+      opacity: .65;
+    }
+    #katamari-camera-diagram .axis {
+      stroke: var(--muted-foreground, GrayText);
+      stroke-width: 1;
+    }
+    #katamari-camera-diagram .camera { fill: var(--viz-series-1, currentColor); }
+    #katamari-camera-diagram .ball {
+      fill: var(--background, Canvas);
+      stroke: currentColor;
+      stroke-width: 2;
+    }
+    #katamari-camera-diagram .aim {
+      fill: var(--background, Canvas);
+      stroke: var(--viz-series-2, currentColor);
+      stroke-width: 2;
+    }
+    #katamari-camera-diagram .sight {
+      stroke: var(--viz-series-1, currentColor);
+      stroke-width: 2;
+    }
+    #katamari-camera-diagram .yaw-arc {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.5;
+    }
+    #katamari-camera-diagram .legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: calc(var(--font-size-base, 1rem) / 3) var(--font-size-base, 1rem);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    #katamari-camera-diagram .legend li { display: flex; align-items: center; gap: .4em; }
+    #katamari-camera-diagram .legend svg { width: 1em; height: 1em; }
+    #katamari-camera-diagram .control { display: grid; gap: .25em; }
+    #katamari-camera-diagram .control-label { display: flex; justify-content: space-between; gap: .5em; }
+    #katamari-camera-diagram input[type="range"] {
+      width: 100%;
+      margin: 0;
+      accent-color: var(--viz-series-1, AccentColor);
+    }
+    @media (pointer: coarse) {
+      #katamari-camera-diagram input[type="range"] { min-height: 44px; }
+    }
+  </style>
+
+  <div class="views">
+    <section>
+      <h3>Top view</h3>
+      <svg viewBox="0 0 320 232" role="img" aria-label="The camera and aim point orbit around the ball as yaw changes. Zero degrees faces negative Z. The arc shows the yaw angle.">
+        <defs>
+          <marker id="katamari-top-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path class="camera" d="M0 0L8 4L0 8Z" />
+          </marker>
+        </defs>
+        <path class="guide" d="M160 16V216M60 116H260" />
+        <text x="171" y="21">−Z</text>
+        <text x="270" y="121">+X</text>
+        <path id="katamari-angle" class="yaw-arc" />
+        <line id="katamari-top-direction" class="sight" x1="160" y1="185" x2="160" y2="42" marker-end="url(#katamari-top-arrow)" />
+        <circle class="ball" cx="160" cy="116" r="11.5" />
+        <rect id="katamari-top-eye" class="camera" x="154" y="179" width="12" height="12" rx="2" />
+        <g id="katamari-top-aim" transform="translate(160 47)">
+          <circle class="aim" r="5" />
+          <path class="aim" d="M-8 0H8M0 -8V8" />
+        </g>
+      </svg>
+    </section>
+
+    <section>
+      <h3>Side view</h3>
+      <svg viewBox="0 0 320 232" role="img" aria-label="From the side, the camera is above and behind the ball, pointing ahead. The measurements are in ball radii.">
+        <defs>
+          <marker id="katamari-side-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+            <path class="camera" d="M0 0L8 4L0 8Z" />
+          </marker>
+        </defs>
+        <line class="guide" x1="34" y1="142" x2="285" y2="142" />
+        <line class="axis" x1="34" y1="155" x2="285" y2="155" />
+        <text x="285" y="38" text-anchor="end">Forward →</text>
+        <line id="katamari-height-guide" class="guide" x1="34" y1="90" x2="82" y2="90" />
+        <path id="katamari-height-measure" class="axis" fill="none" d="M30 90H38M34 90V142M30 142H38" />
+        <text id="katamari-height-numeral" x="26" y="121" text-anchor="end">4</text>
+        <line id="katamari-distance-guide" class="guide" x1="82" y1="90" x2="82" y2="187" />
+        <line class="guide" x1="160" y1="155" x2="160" y2="187" />
+        <line id="katamari-ahead-guide" class="guide" x1="238" y1="142" x2="238" y2="187" />
+        <path id="katamari-distance-measure" class="axis" fill="none" d="M82 183V191M82 187H160M160 183V191" />
+        <path id="katamari-ahead-measure" class="axis" fill="none" d="M160 187H238M238 183V191" />
+        <text id="katamari-distance-numeral" x="121" y="209" text-anchor="middle">6</text>
+        <text id="katamari-ahead-numeral" x="199" y="209" text-anchor="middle">6</text>
+        <circle class="ball" cx="160" cy="142" r="13" />
+        <line id="katamari-side-direction" class="sight" x1="82" y1="90" x2="227.6" y2="138.5" marker-end="url(#katamari-side-arrow)" />
+        <rect id="katamari-side-eye" class="camera" x="76" y="84" width="12" height="12" rx="2" />
+        <g id="katamari-side-aim" transform="translate(238 142)">
+          <circle class="aim" r="5" />
+          <path class="aim" d="M-8 0H8M0 -8V8" />
+        </g>
+      </svg>
+    </section>
+  </div>
+
+  <ul class="legend" aria-label="Diagram legend">
+    <li><svg viewBox="0 0 16 16" aria-hidden="true"><rect class="camera" x="2" y="2" width="12" height="12" rx="2" /></svg>Camera</li>
+    <li><svg viewBox="0 0 16 16" aria-hidden="true"><circle class="ball" cx="8" cy="8" r="6" /></svg>Player ball</li>
+    <li><svg viewBox="0 0 16 16" aria-hidden="true"><circle class="aim" cx="8" cy="8" r="4.5" /><path class="aim" d="M1 8H15M8 1V15" /></svg>Aim point</li>
+  </ul>
+
+  <div class="controls">
+    <label class="control">
+      <span class="control-label"><code>yaw</code><span id="katamari-yaw-value" class="tabular-nums" aria-hidden="true">0°</span></span>
+      <input id="katamari-yaw-input" type="range" min="-180" max="180" step="1" value="0" />
+    </label>
+    <label class="control">
+      <span class="control-label"><code>heightFactor</code><span id="katamari-height-value" class="tabular-nums" aria-hidden="true">4 radii</span></span>
+      <input id="katamari-height-input" type="range" min="1.5" max="8" step="0.5" value="4" />
+    </label>
+    <label class="control">
+      <span class="control-label"><code>distanceFactor</code><span id="katamari-distance-value" class="tabular-nums" aria-hidden="true">6 radii</span></span>
+      <input id="katamari-distance-input" type="range" min="2" max="8" step="0.5" value="6" />
+    </label>
+    <label class="control">
+      <span class="control-label"><code>aheadFactor</code><span id="katamari-ahead-value" class="tabular-nums" aria-hidden="true">6 radii</span></span>
+      <input id="katamari-ahead-input" type="range" min="0" max="8" step="0.5" value="6" />
+    </label>
+  </div>
+
+  <script>
+    (() => {
+      const root = document.getElementById('katamari-camera-diagram');
+      const find = (name) => root.querySelector('#katamari-' + name);
+      const input = {
+        yaw: find('yaw-input'),
+        height: find('height-input'),
+        distance: find('distance-input'),
+        ahead: find('ahead-input')
+      };
+
+      function line(name, x1, y1, x2, y2) {
+        const element = find(name);
+        element.setAttribute('x1', x1);
+        element.setAttribute('y1', y1);
+        element.setAttribute('x2', x2);
+        element.setAttribute('y2', y2);
+      }
+
+      function camera(name, x, y) {
+        const element = find(name);
+        element.setAttribute('x', x - 6);
+        element.setAttribute('y', y - 6);
+      }
+
+      function aim(name, x, y) {
+        find(name).setAttribute('transform', `translate(${x} ${y})`);
+      }
+
+      function measure(name, attribute, position, value) {
+        const element = find(name);
+        element.setAttribute(attribute, position);
+        element.textContent = value;
+      }
+
+      function update() {
+        const yaw = input.yaw.valueAsNumber;
+        const height = input.height.valueAsNumber;
+        const distance = input.distance.valueAsNumber;
+        const ahead = input.ahead.valueAsNumber;
+
+        const radians = yaw * Math.PI / 180;
+        const forwardX = Math.sin(radians);
+        const forwardZ = -Math.cos(radians);
+        const topX = 160;
+        const topY = 116;
+        const topScale = 11.5;
+        const topEyeX = topX - distance * topScale * forwardX;
+        const topEyeY = topY - distance * topScale * forwardZ;
+        const topAimX = topX + ahead * topScale * forwardX;
+        const topAimY = topY + ahead * topScale * forwardZ;
+        const tip = Math.max(ahead * topScale + 10, 46);
+        line('top-direction', topEyeX, topEyeY, topX + tip * forwardX, topY + tip * forwardZ);
+        camera('top-eye', topEyeX, topEyeY);
+        aim('top-aim', topAimX, topAimY);
+        const arcEndX = topX + 36 * forwardX;
+        const arcEndY = topY + 36 * forwardZ;
+        find('angle').setAttribute('d', yaw === 0 ? '' :
+          `M160 80 A36 36 0 0 ${yaw > 0 ? 1 : 0} ${arcEndX} ${arcEndY}`);
+
+        const sideX = 160;
+        const sideY = 142;
+        const sideScale = 13;
+        const sideEyeX = sideX - distance * sideScale;
+        const sideEyeY = sideY - height * sideScale;
+        const sideAimX = sideX + ahead * sideScale;
+        const sightLength = Math.hypot(sideAimX - sideEyeX, sideY - sideEyeY);
+        const arrowPosition = 1 - 11 / sightLength;
+        line('side-direction', sideEyeX, sideEyeY,
+          sideEyeX + arrowPosition * (sideAimX - sideEyeX),
+          sideEyeY + arrowPosition * (sideY - sideEyeY));
+        camera('side-eye', sideEyeX, sideEyeY);
+        aim('side-aim', sideAimX, sideY);
+
+        line('height-guide', 34, sideEyeY, sideEyeX, sideEyeY);
+        line('distance-guide', sideEyeX, sideEyeY, sideEyeX, 187);
+        line('ahead-guide', sideAimX, sideY, sideAimX, 187);
+        find('height-measure').setAttribute('d', `M30 ${sideEyeY}H38M34 ${sideEyeY}V142M30 142H38`);
+        find('distance-measure').setAttribute('d', `M${sideEyeX} 183V191M${sideEyeX} 187H160M160 183V191`);
+        find('ahead-measure').setAttribute('d', `M160 187H${sideAimX}M${sideAimX} 183V191`);
+        measure('height-numeral', 'y', (sideEyeY + sideY) / 2 + 5, height);
+        measure('distance-numeral', 'x', (sideEyeX + sideX) / 2, distance);
+        measure('ahead-numeral', 'x', (sideAimX + sideX) / 2, ahead);
+
+        find('yaw-value').textContent = `${yaw}°`;
+        input.yaw.setAttribute('aria-valuetext', `${yaw} degrees`);
+        for (const [name, value] of Object.entries({ height, distance, ahead })) {
+          const label = `${value} ${value === 1 ? 'radius' : 'radii'}`;
+          find(name + '-value').textContent = label;
+          input[name].setAttribute('aria-valuetext', label);
+        }
+      }
+
+      for (const control of Object.values(input)) control.addEventListener('input', update);
+      update();
+    })();
+  </script>
+</div>

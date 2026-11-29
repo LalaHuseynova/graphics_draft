@@ -6,21 +6,12 @@
 
 "use strict";
 
-// Camera class for the third-person view
-// The camera follows the player from behind and above,
-// keeping the ball at the bottom centre of the screen
+// Third-person view from behind and above, with the ball below screen centre.
 class Camera {
 
-    // Angle around the y-axis in degrees, 0 means looking along -z
-    yaw;
-
-    // Height above the ball measured in ball radii
+    yaw; // rotation around Y in degrees. At 0, forward is -Z
     heightFactor;
-
-    // Distance behind the ball measured in ball radii
     distanceFactor;
-
-    // How far in front of the ball the camera looks measured in ball radii
     aheadFactor;
 
     constructor() {
@@ -30,23 +21,23 @@ class Camera {
         this.aheadFactor = CAMERA_AHEAD;
     }
 
-    // Direction the camera looks along the ground
+    // Forward direction on the XZ plane.
     getForward() {
         var angle = radians(this.yaw);
+        // yaw starts at -Z, so the angle from +X is yaw - 90°.
+        // x = cos(yaw - 90°) = sin(yaw)
+        // z = sin(yaw - 90°) = -cos(yaw)
         return vec3(Math.sin(angle), 0.0, -Math.cos(angle));
     }
 
-    // Create the view matrix for the player.
-    // Scale the camera distances with the radius to keep the ball the same size on screen.
+    // As the ball grows, move the camera back so the ball looks the same size.
     getViewMatrix(target, radius) {
         var forward = this.getForward();
 
-        // Camera position; go back along forward, then go up
         var back = scale(-this.distanceFactor * radius, forward);
-        var up = vec3(0.0, this.heightFactor * radius, 0.0);
+        // Raise the camera as the ball grows. For lookAt, Y is always up.
+        var up = vec3(0.0, this.heightFactor * radius, 0.0); //we use it for eye so we don't write (0,1,0)
         var eye = add(target, add(back, up));
-
-        // Point the camera looks at; in front of the ball
         var at = add(target, scale(this.aheadFactor * radius, forward));
 
         return lookAt(eye, at, vec3(0.0, 1.0, 0.0));
