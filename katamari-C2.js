@@ -28,6 +28,17 @@ var planeMesh;
 // All random balls lying on the plane
 var spheres = [];
 
+// The katamari ball and the third-person camera
+var player;
+var camera;
+
+// Check if the mouse button is pressed
+var mouseDown = false;
+
+// Mouse position in the last event, in pixels
+var lastMouseX = 0;
+var lastMouseY = 0;
+
 // Time of the previous frame in milliseconds
 var lastTime = 0;
 
@@ -39,8 +50,10 @@ const SPHERE_SLICES = 48; // division around y-axis
 
 // Size of the scene in metres, the sky later will have the same radius
 const SKY_RADIUS = 60.0;
+
 // Half size of the ground plane, same as the sky so the ground reaches it
 const PLANE_HALF_SIZE = SKY_RADIUS;
+
 // Empty space between the balls and the sky
 const PLAY_MARGIN = 2.0;
 
@@ -56,12 +69,34 @@ const START_GAP = 3.0;
 // Stop trying after this many random positions
 const MAX_ATTEMPTS = 10000;
 
-// Projection settings for the temporary camera from above, Phase 4 changes it
-// Vertical field of view in degrees
+// Third-person camera variables
+// FOVY 60 keeps the ball at the bottom centre and reduces edge distortion compared to 90.
 const FOVY = 60.0;
-// Near and far clipping distance in metres
-const NEAR = 0.1;
+
+// Near clipping plane in ball radii, it grows with the katamari
+const NEAR_FACTOR = 0.1;
+
+// Far clipping plane in metres, must be bigger than the sky so we can see all of it
 const FAR = 3.0 * SKY_RADIUS;
+
+// How far behind the ball the camera is, in ball radii
+const CAMERA_DISTANCE = 6.0;
+
+// How high above the ball the camera is, in ball radii
+const CAMERA_HEIGHT = 4.0;
+
+// How far in front of the ball the camera looks, in ball radii
+const CAMERA_AHEAD = 6.0;
+
+// Mouse settings
+// Degrees the camera turns for each pixel the mouse moves left or right
+const MOUSE_SENSITIVITY = 0.3;
+// Change of camera height (in ball radii) for each pixel the mouse moves up or down
+const HEIGHT_SENSITIVITY = 0.01;
+// Lowest camera height, so the camera stays above the ground
+const CAMERA_HEIGHT_MIN = 1.5;
+// Highest camera height, so the camera never looks straight down (lookAt would fail)
+const CAMERA_HEIGHT_MAX = 8.0;
 
 window.onload = init;
 
@@ -74,6 +109,14 @@ function init() {
 
     resizeCanvas();
     window.onresize = resizeCanvas;
+
+    // Mouse handlers to rotate the view around the player
+    canvas.onmousedown = onMouseDown;
+    // On window, so releasing the button outside the canvas also stops the drag
+    window.onmouseup = onMouseUp;
+    window.onmousemove = onMouseMove;
+    // Stop the drag if we switch to another window while holding the button
+    window.onblur = onMouseUp;
 
     // Configure WebGL
     gl.clearColor(0.0, 0.0, 0.0, 1.0);
@@ -100,6 +143,10 @@ function init() {
     // Put the random balls on the plane
     placeSpheres();
 
+    // Create the katamari at the start position and the camera behind it
+    player = new Player(vec3(0.0, PLAYER_RADIUS, 0.0), PLAYER_RADIUS);
+    camera = new Camera();
+
     lastTime = Date.now();
     render();
     console.log("init... End");
@@ -112,12 +159,48 @@ function resizeCanvas() {
     gl.viewport(0, 0, canvas.width, canvas.height);
 }
 
-// Update the projection and view matrices
+// Update the projection and view matrices every frame
+// The projection depends on the window and katamari size.
+// The view follows the player's position, size and mouse movement
 function transform() {
-    matrixProjection = perspective(FOVY, canvas.width / canvas.height, NEAR, FAR);
+    var radius = player.effectiveRadius();
+    matrixProjection = perspective(FOVY, canvas.width / canvas.height, NEAR_FACTOR * radius, FAR);
 
-    // Temporary camera high above, so we can see all the balls
-    matrixView = lookAt(vec3(0.0, 70.0, 70.0), vec3(0.0, 0.0, 0.0), vec3(0.0, 1.0, 0.0));
+    // Third-person camera behind and above the player
+    matrixView = camera.getViewMatrix(player.position, radius);
+}
+
+// Start the drag and remember where the mouse is
+function onMouseDown(e) {
+    mouseDown = true;
+    lastMouseX = e.clientX;
+    lastMouseY = e.clientY;
+}
+
+// Stop the drag
+function onMouseUp(e) {
+    mouseDown = false;
+}
+
+// Rotate the camera around the player while the mouse is dragged
+// We change only the camera, the balls stay where they are
+function onMouseMove(e) {
+    if (!mouseDown) {
+        return;
+    }
+    // How many pixels the mouse moved since the last event
+    var dx = e.clientX - lastMouseX;
+    var dy = e.clientY - lastMouseY;
+
+    // Moving left or right turns the camera around the player
+    camera.yaw += dx * MOUSE_SENSITIVITY;
+
+    // Moving up or down raises or lowers the camera, but only between the limits
+    camera.heightFactor -= dy * HEIGHT_SENSITIVITY;
+    camera.heightFactor = Math.min(Math.max(camera.heightFactor, CAMERA_HEIGHT_MIN), CAMERA_HEIGHT_MAX);
+
+    lastMouseX = e.clientX;
+    lastMouseY = e.clientY;
 }
 
 // Put SPHERE_COUNT balls at random places on the plane, no two of them can touch
@@ -174,14 +257,13 @@ function render() {
     setModelView(mat4());
     planeMesh.draw();
 
-    // Player ball at the start, moved up by its radius so it sits on the ground
-    setModelView(mult(translate(0.0, PLAYER_RADIUS, 0.0), scalem(PLAYER_RADIUS, PLAYER_RADIUS, PLAYER_RADIUS)));
-    sphereMesh.draw();
-
     // Draw all the random balls
     for (var i = 0; i < spheres.length; i++) {
         spheres[i].draw();
     }
+
+    // Draw the katamari after the other balls
+    player.draw();
 
     requestAnimFrame(render);
 }
