@@ -20,6 +20,12 @@ var aNormal;
 var aTexCoord;
 var uModelView;
 var uProjection;
+var uNormalMatrix;
+var uLightPosition;
+var uAmbientProduct;
+var uDiffuseProduct;
+var uSpecularProduct;
+var uShininess;
 
 // Meshes for the unit sphere and the ground plane
 var sphereMesh;
@@ -38,6 +44,16 @@ var mouseDown = false;
 // Mouse position in the last event, in pixels
 var lastMouseX = 0;
 var lastMouseY = 0;
+
+// Keys that are held down now, for example keysDown["w"] is true while W is pressed
+var keysDown = {};
+
+// Fixed light in world coordinates, w = 1 means it is a point light
+var lightPosition = vec4(30.0, 40.0, 20.0, 1.0);
+// Colours of the light
+var lightAmbient = vec4(0.25, 0.25, 0.25, 1.0);
+var lightDiffuse = vec4(1.0, 1.0, 1.0, 1.0);
+var lightSpecular = vec4(1.0, 1.0, 1.0, 1.0);
 
 // Time of the previous frame in milliseconds
 var lastTime = 0;
@@ -104,6 +120,18 @@ const CAMERA_HEIGHT_MIN = 1.5;
 // Highest camera height, so the camera never looks straight down (lookAt would fail)
 const CAMERA_HEIGHT_MAX = 8.0;
 
+// How fast the ball speeds up while a key is held, in m/s^2
+const ACCELERATION = 20.0;
+
+// Friction, in 1/s, the speed gets smaller by exp(-FRICTION * dt) every frame
+const FRICTION = 1.5;
+
+// Top speed of the ball in m/s
+const MAX_SPEED = 10.0;
+
+// Below this speed (m/s) and with no key pressed, the ball stops
+const STOP_SPEED = 0.05;
+
 window.onload = init;
 
 function init() {
@@ -121,8 +149,12 @@ function init() {
     // On window, so releasing the button outside the canvas also stops the drag
     window.onmouseup = onMouseUp;
     window.onmousemove = onMouseMove;
-    // Stop the drag if we switch to another window while holding the button
-    window.onblur = onMouseUp;
+    // Stop the drag and forget the keys if we switch to another window
+    window.onblur = onWindowBlur;
+
+    // Keyboard handlers to move the player
+    window.onkeydown = onKeyDown;
+    window.onkeyup = onKeyUp;
 
     // Configure WebGL
     gl.clearColor(0.0, 0.0, 0.0, 1.0);
@@ -136,6 +168,12 @@ function init() {
     aTexCoord = gl.getAttribLocation(program, "aTexCoord"); //-1 if the shader doesn't use this attribute
     uModelView = gl.getUniformLocation(program, "uModelView");
     uProjection = gl.getUniformLocation(program, "uProjection");
+    uNormalMatrix = gl.getUniformLocation(program, "uNormalMatrix");
+    uLightPosition = gl.getUniformLocation(program, "uLightPosition");
+    uAmbientProduct = gl.getUniformLocation(program, "uAmbientProduct");
+    uDiffuseProduct = gl.getUniformLocation(program, "uDiffuseProduct");
+    uSpecularProduct = gl.getUniformLocation(program, "uSpecularProduct");
+    uShininess = gl.getUniformLocation(program, "uShininess");
 
     // Build meshes and load them into the GPU
     sphereMesh = new Mesh();
@@ -207,6 +245,55 @@ function onMouseMove(e) {
     lastMouseY = e.clientY;
 }
 
+// When the window loses focus we stop the drag and forget all keys
+// otherwise the ball would keep moving because the keyup never comes
+function onWindowBlur() {
+    mouseDown = false;
+    keysDown = {};
+}
+
+// Remember that a key is pressed
+// toLowerCase() so it also works with Caps Lock
+function onKeyDown(e) {
+    keysDown[e.key.toLowerCase()] = true;
+    // Stop the arrow keys from scrolling the page
+    if (e.key.startsWith("Arrow")) {
+        e.preventDefault();
+    }
+}
+
+// Remember that a key is released
+function onKeyUp(e) {
+    keysDown[e.key.toLowerCase()] = false;
+}
+
+// Direction the keys push the player, relative to the camera
+// so W always means "away from the camera", even after rotating with the mouse
+function getInputDirection() {
+    var forward = camera.getForward();
+    var right = camera.getRight();
+    var direction = vec3(0.0, 0.0, 0.0);
+
+    if (keysDown["w"] || keysDown["arrowup"]) {
+        direction = add(direction, forward);
+    }
+    if (keysDown["s"] || keysDown["arrowdown"]) {
+        direction = subtract(direction, forward);
+    }
+    if (keysDown["d"] || keysDown["arrowright"]) {
+        direction = add(direction, right);
+    }
+    if (keysDown["a"] || keysDown["arrowleft"]) {
+        direction = subtract(direction, right);
+    }
+    return direction;
+}
+
+// Game logic for one frame, called in render() before drawing
+function update(dt) {
+    player.update(dt, getInputDirection());
+}
+
 // Put SPHERE_COUNT balls at random places on the plane, no two of them can touch
 // We pick a random place and radius, if it touches another ball we throw it away and try again
 function placeSpheres() {
@@ -245,6 +332,19 @@ function setModelView(modelMatrix) {
     matrixModelview = mult(matrixView, modelMatrix);
     // Send the model-view matrix to the shader
     gl.uniformMatrix4fv(uModelView, false, flatten(matrixModelview));
+
+    // Normal matrix is the inverse transpose of the model-view
+    // true means we only take the top left 3x3 part
+    gl.uniformMatrix3fv(uNormalMatrix, false, flatten(normalMatrix(matrixModelview, true)));
+}
+
+// Send the material of the next object to the shader
+// mult() of two vec4 multiplies them component by component (light colour x material colour)
+function setMaterial(ambient, diffuse, specular, shininess) {
+    gl.uniform4fv(uAmbientProduct, flatten(mult(lightAmbient, ambient)));
+    gl.uniform4fv(uDiffuseProduct, flatten(mult(lightDiffuse, diffuse)));
+    gl.uniform4fv(uSpecularProduct, flatten(mult(lightSpecular, specular)));
+    gl.uniform1f(uShininess, shininess);
 }
 
 function render() {
@@ -253,10 +353,18 @@ function render() {
     var dt = Math.min((now - lastTime) / 1000.0, MAX_DT);
     lastTime = now;
 
+    // Move the player before drawing
+    update(dt);
+
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     transform();
     gl.uniformMatrix4fv(uProjection, false, flatten(matrixProjection));
 
+    // The light is fixed in the world, so we move it to camera coordinates with the view matrix only
+    gl.uniform4fv(uLightPosition, flatten(mult(matrixView, lightPosition)));
+
+    // The plane is green and matte
+    setMaterial(vec4(0.3, 0.6, 0.3, 1.0), vec4(0.3, 0.6, 0.3, 1.0), vec4(0.1, 0.1, 0.1, 1.0), 5.0);
     // The plane vertices in world coordinates
     setModelView(mat4());
     planeMesh.draw();

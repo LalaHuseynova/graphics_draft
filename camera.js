@@ -30,6 +30,13 @@ class Camera {
         return vec3(Math.sin(angle), 0.0, -Math.cos(angle));
     }
 
+    // Right direction on the XZ plane, 90 degrees clockwise from forward.
+    // Used for the A and D keys.
+    getRight() {
+        var angle = radians(this.yaw);
+        return vec3(Math.cos(angle), 0.0, Math.sin(angle));
+    }
+
     // As the ball grows, move the camera back so the ball looks the same size.
     getViewMatrix(target, radius) {
         var forward = this.getForward();

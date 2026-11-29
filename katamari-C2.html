@@ -16,28 +16,48 @@
 </style>
 
 <script id="vertex-shader" type="x-shader/x-vertex">
-    
+
     // position (x, y, z, 1)
     attribute vec4 aPosition;
-     
+
     // unit normal
-    attribute vec3 aNormal;  
+    attribute vec3 aNormal;
 
     // texture coordinate
-    attribute vec2 aTexCoord; 
+    attribute vec2 aTexCoord;
 
     // model-view and projection matrices
     uniform mat4 uModelView;
     uniform mat4 uProjection;
 
+    // normal matrix, normalMatrix(modelView, true) from MV.js
+    uniform mat3 uNormalMatrix;
+
+    // light position, already in camera (eye) coordinates
+    uniform vec4 uLightPosition;
+
+    // vectors for the lighting, interpolated across each triangle
     varying vec3 vNormal;
+    varying vec3 vLight;
+    varying vec3 vEye;
     varying vec2 vTexCoord;
 
     void main() {
-        vNormal = aNormal;
+        // vertex position in camera coordinates, the camera is at the origin there
+        vec3 pos = (uModelView * aPosition).xyz;
+
+        // turn the normal the same way as the object
+        vNormal = uNormalMatrix * aNormal;
+
+        // from the surface towards the light
+        vLight = uLightPosition.xyz - pos;
+
+        // from the surface towards the camera
+        vEye = -pos;
+
         vTexCoord = aTexCoord;
 
-    // Move the vertex to clip space using the matrices from right to left.
+        // Move the vertex to clip space using the matrices from right to left.
         gl_Position = uProjection * uModelView * aPosition;
     }
 </script>
@@ -48,12 +68,40 @@
 
     // get data from the vertex shader
     varying vec3 vNormal;
+    varying vec3 vLight;
+    varying vec3 vEye;
     varying vec2 vTexCoord;
 
+    // light colour x material colour, computed in JavaScript
+    uniform vec4 uAmbientProduct;
+    uniform vec4 uDiffuseProduct;
+    uniform vec4 uSpecularProduct;
+
+    // bigger shininess gives a smaller, sharper highlight
+    uniform float uShininess;
+
     void main() {
-        // use normals as RGB colors until lighting is added
-        // Convert normal values from [-1, 1] to [0, 1]
-        gl_FragColor = vec4(0.5 * normalize(vNormal) + 0.5, 1.0);
+        vec3 N = normalize(vNormal);
+        vec3 L = normalize(vLight);
+        vec3 E = normalize(vEye);
+
+        // halfway vector between the light and the eye (Blinn-Phong)
+        vec3 H = normalize(L + E);
+
+        // diffuse: the side facing the light is brighter
+        float Kd = max(dot(L, N), 0.0);
+
+        // specular: the shiny highlight
+        float Ks = pow(max(dot(N, H), 0.0), uShininess);
+
+        // no highlight on the dark side
+        if (dot(L, N) < 0.0) {
+            Ks = 0.0;
+        }
+
+        vec4 color = uAmbientProduct + Kd * uDiffuseProduct + Ks * uSpecularProduct;
+        color.a = 1.0;
+        gl_FragColor = color;
     }
 </script>
 
@@ -73,6 +121,6 @@
      <canvas id="gl-canvas">
         Sorry ... your browser doesn't support the HTML5 canvas element.
     </canvas>
-    <div id="controls">Drag the mouse to rotate the view</div>
+    <div id="controls">W A S D / arrows: move &middot; drag mouse: rotate view</div>
 </body>
 </html>
