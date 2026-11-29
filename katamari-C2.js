@@ -1,5 +1,5 @@
 /*
-    CSCI 2408 Computer Graphics Fall 2026
+    CSCI 2408 Computer Graphics Fall 2025
     (c)2026 by Lala Huseynova, Khavar Jabbarli, Gunel Zeynalzada, Fikrat Rustamli (team C2) 
     Submitted in partial fulfillment of the requirements of the course.
 */
@@ -59,13 +59,17 @@ const PLAY_MARGIN = 2.0;
 
 // Number of balls at the start
 const SPHERE_COUNT = 40;
+
 // Smallest and largest radius of the balls in metres
 const SPHERE_MIN_RADIUS = 0.3;
 const SPHERE_MAX_RADIUS = 3.0;
+
 // Radius of the player ball at the start
 const PLAYER_RADIUS = 1.0;
+
 // Keep this much empty space around the start position
 const START_GAP = 3.0;
+
 // Stop trying after this many random positions
 const MAX_ATTEMPTS = 10000;
 
@@ -88,11 +92,13 @@ const CAMERA_HEIGHT = 4.0;
 // How far in front of the ball the camera looks, in ball radii
 const CAMERA_AHEAD = 6.0;
 
-// Mouse settings
+
 // Degrees the camera turns for each pixel the mouse moves left or right
 const MOUSE_SENSITIVITY = 0.3;
+
 // Change of camera height (in ball radii) for each pixel the mouse moves up or down
 const HEIGHT_SENSITIVITY = 0.01;
+
 // Lowest camera height, so the camera stays above the ground
 const CAMERA_HEIGHT_MIN = 1.5;
 // Highest camera height, so the camera never looks straight down (lookAt would fail)
@@ -159,9 +165,7 @@ function resizeCanvas() {
     gl.viewport(0, 0, canvas.width, canvas.height);
 }
 
-// Update the projection and view matrices every frame
-// The projection depends on the window and katamari size.
-// The view follows the player's position, size and mouse movement
+// Update the projection and view matrices
 function transform() {
     var radius = player.effectiveRadius();
     matrixProjection = perspective(FOVY, canvas.width / canvas.height, NEAR_FACTOR * radius, FAR);
