@@ -74,7 +74,22 @@
     // bigger shininess gives a smaller, sharper highlight
     uniform float uShininess;
 
+    // texture of the object, read from texture unit 0
+    uniform sampler2D uImage0;
+
+    // 1.0 means use the lighting, 0.0 means only the texture (for the sky)
+    uniform float uUseLighting;
+
     void main() {
+        // colour of the texture at this point
+        vec4 texColor = texture2D(uImage0, vTexCoord);
+
+        // the sky is not lit, we only show its texture
+        if (uUseLighting < 0.5) {
+            gl_FragColor = texColor;
+            return;
+        }
+
         vec3 N = normalize(vNormal);
         vec3 L = normalize(vLight);
         vec3 E = normalize(vEye);
@@ -93,7 +108,8 @@
             Ks = 0.0;
         }
 
-        vec4 color = uAmbientProduct + Kd * uDiffuseProduct + Ks * uSpecularProduct;
+        // the texture changes the ambient and diffuse colour, the highlight stays white
+        vec4 color = (uAmbientProduct + Kd * uDiffuseProduct) * texColor + Ks * uSpecularProduct;
         color.a = 1.0;
         gl_FragColor = color;
     }
