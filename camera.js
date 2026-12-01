@@ -30,8 +30,7 @@ class Camera {
         return vec3(Math.sin(angle), 0.0, -Math.cos(angle));
     }
 
-    // Right direction on the XZ plane, 90 degrees clockwise from forward.
-    // Used for the A and D keys.
+    // Used for the A and D keys, and right is 90 degrees clockwise from 'forward'
     getRight() {
         var angle = radians(this.yaw);
         return vec3(Math.cos(angle), 0.0, Math.sin(angle));

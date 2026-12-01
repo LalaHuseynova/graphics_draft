@@ -6,62 +6,48 @@
 
 "use strict";
 
-// Player class for the katamari ball
-// It is a Sphere, so it already has position, radius, getModelMatrix() and draw()
-class Player extends Sphere {
-    // Volume of the core ball and all attached balls in cubic metres
-    totalVolume;
+// Sphere class for every ball in the scene.Each ball uses the shared sphere mesh with its own position and size.
+class Sphere {
+    position;
+    radius;
 
-    // Speed and direction of the ball in metres per second
-    velocity;
+    materialAmbient;
+    materialDiffuse;
+    materialSpecular;
+    shininess; //higher shininess makes highlights smaller and sharper.
 
     constructor(position, radius) {
-        // Call the Sphere constructor to set position and radius
-        super(position, radius);
+        this.position = position;
+        this.radius = radius;
 
-        // Volume of a sphere is 4/3 * PI * r^3
-        this.totalVolume = 4.0 / 3.0 * Math.PI * Math.pow(radius, 3);
-
-        // The ball does not move at the start
-        this.velocity = vec3(0.0, 0.0, 0.0);
-
-        // The katamari has its own fixed colour, not a random one
-        this.materialAmbient = vec4(1.0, 0.85, 0.2, 1.0);
+        this.materialAmbient = vec4(Math.random(), Math.random(), Math.random(), 1.0);//rgba,vec4 for now
         this.materialDiffuse = this.materialAmbient;
-        this.materialSpecular = vec4(1.0, 1.0, 1.0, 1.0);
-        this.shininess = 60.0;
+        this.materialSpecular = vec4(0.6, 0.6, 0.6, 1.0);
+        // Each sphere has 50/50 chance of being matte or glossy.
+        if (Math.random() < 0.5) {
+            this.shininess = 5.0 + Math.random() * 5.0;
+        } else {
+            this.shininess = 80.0 + Math.random() * 40.0;
+        }
     }
 
-    // Move the ball for one frame
-    // dt is the time step in seconds, direction is where the keys push it (can be zero)
-    update(dt, direction) {
-        // Speed up in the pressed direction
-        // We check the length first, because normalize() of a zero vector gives NaN
-        if (length(direction) > 0.0) {
-            this.velocity = add(this.velocity, scale(ACCELERATION * dt, normalize(direction)));
-        }
-
-        // Friction slows the ball down a little every frame
-        // exp() gives the same result for any frame rate
-        this.velocity = scale(Math.exp(-FRICTION * dt), this.velocity);
-
-        // Stop completely when it is very slow and no key is pressed
-        if (length(this.velocity) < STOP_SPEED && length(direction) == 0.0) {
-            this.velocity = vec3(0.0, 0.0, 0.0);
-        }
-
-        // Do not go faster than the top speed
-        if (length(this.velocity) > MAX_SPEED) {
-            this.velocity = scale(MAX_SPEED / length(this.velocity), this.velocity);
-        }
-
-        // Slide the ball: new position = old position + velocity * dt
-        this.position = add(this.position, scale(dt, this.velocity));
+    getModelMatrix() {
+        return mult(translate(this.position), scalem(this.radius, this.radius, this.radius));
     }
 
-    // Radius of a ball with the same volume as the whole katamari.
-    // The camera moves back as the katamari grows.
-    effectiveRadius() {
-        return Math.cbrt(3.0 * this.totalVolume / (4.0 * Math.PI));
+    intersects(otherPosition, otherRadius) {
+        var distance = length(subtract(this.position, otherPosition)); //distance between 2 centers
+        var minDistance = this.radius + otherRadius;
+        return distance < minDistance;
+    }
+
+    // Draw this ball's position and size by default()-if no modelMatrix given
+    draw(modelMatrix) {
+        if (modelMatrix === undefined) {
+            modelMatrix = this.getModelMatrix();
+        }
+        setMaterial(this.materialAmbient, this.materialDiffuse, this.materialSpecular, this.shininess);
+        setModelView(modelMatrix);
+        sphereMesh.draw();
     }
 }

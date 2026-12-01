@@ -11,23 +11,19 @@ class Sphere {
     position;
     radius;
 
-    // Material colours of the ball for the lighting
     materialAmbient;
     materialDiffuse;
     materialSpecular;
-    // Bigger shininess gives a smaller and sharper highlight
-    shininess;
+    shininess; //higher shininess makes highlights smaller and sharper.
 
     constructor(position, radius) {
         this.position = position;
         this.radius = radius;
 
-        // Random colour for every ball
-        this.materialAmbient = vec4(Math.random(), Math.random(), Math.random(), 1.0);
+        this.materialAmbient = vec4(Math.random(), Math.random(), Math.random(), 1.0);//rgba,vec4 for now
         this.materialDiffuse = this.materialAmbient;
-        // White highlight
         this.materialSpecular = vec4(0.6, 0.6, 0.6, 1.0);
-        // Half of the balls are matte (5 to 10), half are glossy (80 to 120)
+        // Each sphere has 50/50 chance of being matte or glossy.
         if (Math.random() < 0.5) {
             this.shininess = 5.0 + Math.random() * 5.0;
         } else {

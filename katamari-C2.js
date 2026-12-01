@@ -339,7 +339,7 @@ function setModelView(modelMatrix) {
 }
 
 // Send the material of the next object to the shader
-// mult() of two vec4 multiplies them component by component (light colour x material colour)
+// mult() of two vec4 multiplies them component by component 
 function setMaterial(ambient, diffuse, specular, shininess) {
     gl.uniform4fv(uAmbientProduct, flatten(mult(lightAmbient, ambient)));
     gl.uniform4fv(uDiffuseProduct, flatten(mult(lightDiffuse, diffuse)));
