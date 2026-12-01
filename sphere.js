@@ -14,7 +14,7 @@ class Sphere {
     materialAmbient;
     materialDiffuse;
     materialSpecular;
-    shininess; //higher shininess makes highlights smaller and sharper.
+    shininess; 
 
     texture;
 
@@ -48,14 +48,13 @@ class Sphere {
         return distance < minDistance;
     }
 
-    // Draw this ball's position and size by default()-if no modelMatrix given
+    // Draw this ball's position and size by default() - if no modelMatrix given
     draw(modelMatrix) {
         if (modelMatrix === undefined) {
             modelMatrix = this.getModelMatrix();
         }
         setMaterial(this.materialAmbient, this.materialDiffuse, this.materialSpecular, this.shininess);
         
-        // Use the texture of this ball
         gl.bindTexture(gl.TEXTURE_2D, this.texture);
         setModelView(modelMatrix);
         sphereMesh.draw();
