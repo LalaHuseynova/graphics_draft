@@ -16,7 +16,6 @@ class Sphere {
     materialSpecular;
     shininess; //higher shininess makes highlights smaller and sharper.
 
-    // WebGL texture of the ball
     texture;
 
     constructor(position, radius) {
@@ -55,6 +54,7 @@ class Sphere {
             modelMatrix = this.getModelMatrix();
         }
         setMaterial(this.materialAmbient, this.materialDiffuse, this.materialSpecular, this.shininess);
+        
         // Use the texture of this ball
         gl.bindTexture(gl.TEXTURE_2D, this.texture);
         setModelView(modelMatrix);
