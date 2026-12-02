@@ -46,8 +46,7 @@ class Camera {
         var eye = add(target, add(back, up));
         var at = add(target, scale(this.aheadFactor * radius, forward));
 
-        // Keep the camera inside the sky, otherwise we would see the sky from outside
-        if (length(eye) > CAMERA_MAX_FRACTION * SKY_RADIUS) {
+        if (length(eye) > CAMERA_MAX_FRACTION * SKY_RADIUS) {//if goes beyond limits,pull it back
             eye = scale(CAMERA_MAX_FRACTION * SKY_RADIUS / length(eye), eye);
         }
 

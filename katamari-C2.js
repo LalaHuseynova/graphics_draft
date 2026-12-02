@@ -36,16 +36,16 @@ var planeMesh;
 // All random balls lying on the plane
 var spheres = [];
 
-// Big sphere around the scene with the sky texture
+// Sky sphere
 var skySphere;
 
 // WebGL texture objects, same order as TEXTURE_FILES
 var textures = [];
 
-// 64 x 64 checkerboard, shown until an image is loaded (from the gl-texture lab)
+// 64 x 64 checkerboard
 var texArray;
 
-// How many texture images are loaded, we start drawing when all of them are ready
+// Number of loaded textures
 var texturesLoaded = 0;
 
 // The katamari ball and the third-person camera
@@ -100,8 +100,6 @@ const PLAYER_RADIUS = 1.0;
 // Keep this much empty space around the start position
 const START_GAP = 3.0;
 
-// Texture files, copied from the gl-texture lab (obj-files/textures/)
-// All sizes are powers of two, WebGL 1 needs that for mipmaps and repeating
 const TEXTURE_FILES = [
     "textures/nat-grass.bmp",
     "textures/nat-cloudsky.bmp",
@@ -112,14 +110,16 @@ const TEXTURE_FILES = [
     "textures/nat-cowspots.bmp",
     "textures/art-circuit.bmp"
 ];
+
 // Index of each texture in TEXTURE_FILES
 const GRASS_TEXTURE = 0;
 const SKY_TEXTURE = 1;
 const PLAYER_TEXTURE = 2;
+
 // The balls pick a random texture from this index to the end
 const FIRST_BALL_TEXTURE = 3;
 
-// How many times the grass repeats along each side of the plane
+// Grass texture repeats
 const PLANE_TILES = 12;
 
 // Stop trying after this many random positions
@@ -135,7 +135,7 @@ const NEAR_FACTOR = 0.1;
 // Far clipping plane in metres, must be bigger than the sky so we can see all of it
 const FAR = 3.0 * SKY_RADIUS;
 
-// The camera can go at most this part of SKY_RADIUS away from the centre
+// Maximum camera distance from the scene centre
 const CAMERA_MAX_FRACTION = 0.95;
 
 // How far behind the ball the camera is, in ball radii
@@ -216,7 +216,7 @@ function init() {
     uImage0 = gl.getUniformLocation(program, "uImage0");
     uUseLighting = gl.getUniformLocation(program, "uUseLighting");
 
-    // Fill the default array for texture (checkerboard, same as the gl-texture lab)
+    // Fill the default array for texture
     texArray = new Uint8Array(4 * 64 * 64);
     for (var i = 0; i < 64; i++) {
         for (var j = 0; j < 64; j++) {
@@ -245,7 +245,7 @@ function init() {
     sphereMesh.loadToGPU();
 
     planeMesh = new Mesh();
-    // The grass texture repeats PLANE_TILES times on each side
+    // Repeat the grass texture
     planeMesh.makePlane(PLANE_HALF_SIZE, PLANE_TILES);
     planeMesh.loadToGPU();
 
@@ -256,12 +256,10 @@ function init() {
     player = new Player(vec3(0.0, PLAYER_RADIUS, 0.0), PLAYER_RADIUS);
     camera = new Camera();
 
-    // The sky is a big sphere at the centre, the same size as the scene
+    // Create the sky sphere
     skySphere = new Sphere(vec3(0.0, 0.0, 0.0), SKY_RADIUS);
     skySphere.texture = textures[SKY_TEXTURE];
 
-    // render() starts in loadTexture() when all images are loaded,
-    // otherwise we would see the white checkerboard for a moment
     console.log("init... End");
 }
 
@@ -272,7 +270,7 @@ function resizeCanvas() {
     gl.viewport(0, 0, canvas.width, canvas.height);
 }
 
-// Create one texture: show the checkerboard first, then the image when the file is loaded
+// Create one texture, show the checkerboard first, then the image when the file is loaded
 function loadTexture(fileName) {
     var texture = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -281,23 +279,27 @@ function loadTexture(fileName) {
 
     var image = new Image();
     image.onload = function () {
+
         // Bind this texture again, because another texture may be bound now
         gl.bindTexture(gl.TEXTURE_2D, texture);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+
         // Make the mipmaps again from the loaded image
         gl.generateMipmap(gl.TEXTURE_2D);
 
-        // Start drawing when the last image is loaded
+        // Start rendering when all textures are loaded
         texturesLoaded++;
         if (texturesLoaded == TEXTURE_FILES.length) {
             lastTime = Date.now();
             render();
         }
     };
+
     // The browser blocks the images when the page is opened from file://
     image.onerror = function () {
         alert("Could not load " + fileName + ", open the page with a local server");
     };
+    
     image.src = fileName;
     return texture;
 }
@@ -352,7 +354,6 @@ function onWindowBlur() {
 }
 
 // Remember that a key is pressed
-// toLowerCase() so it also works with Caps Lock
 function onKeyDown(e) {
     keysDown[e.key.toLowerCase()] = true;
     // Stop the arrow keys from scrolling the page
@@ -462,18 +463,18 @@ function render() {
     // The light is fixed in the world, so we move it to camera coordinates with the view matrix only
     gl.uniform4fv(uLightPosition, flatten(mult(matrixView, lightPosition)));
 
-    // The sampler reads from texture unit 0
+    // Use texture unit 0
     gl.uniform1i(uImage0, 0);
 
-    // Draw the sky first, without lighting
-    // its normals point out, so with lighting the inside would be dark
+    // Draw the sky without lighting
     gl.uniform1f(uUseLighting, 0.0);
     skySphere.draw();
     gl.uniform1f(uUseLighting, 1.0);
 
-    // The plane is matte and light grey, so the grass keeps its colour
+    // Draw the grass
     setMaterial(vec4(0.9, 0.9, 0.9, 1.0), vec4(0.9, 0.9, 0.9, 1.0), vec4(0.1, 0.1, 0.1, 1.0), 5.0);
     gl.bindTexture(gl.TEXTURE_2D, textures[GRASS_TEXTURE]);
+
     // The plane vertices in world coordinates
     setModelView(mat4());
     planeMesh.draw();

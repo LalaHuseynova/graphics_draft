@@ -14,17 +14,15 @@ class Sphere {
     materialAmbient;
     materialDiffuse;
     materialSpecular;
-    shininess; 
-
+    shininess; //higher shininess makes highlights smaller and sharper.
     texture;
 
     constructor(position, radius) {
         this.position = position;
         this.radius = radius;
 
-        // Random colour, mixed with white so it does not make the texture too dark
         var colour = vec4(Math.random(), Math.random(), Math.random(), 1.0);
-        this.materialAmbient = mix(vec4(1.0, 1.0, 1.0, 1.0), colour, 0.3);
+        this.materialAmbient = vec4(Math.random(), Math.random(), Math.random(), 1.0);//rgba,vec4 for now
         this.materialDiffuse = this.materialAmbient;
         this.materialSpecular = vec4(0.6, 0.6, 0.6, 1.0);
         // Each sphere has 50/50 chance of being matte or glossy.
@@ -34,8 +32,7 @@ class Sphere {
             this.shininess = 80.0 + Math.random() * 40.0;
         }
 
-        // Random texture from the ball textures (from FIRST_BALL_TEXTURE to the end of the list)
-        this.texture = textures[FIRST_BALL_TEXTURE + Math.floor(Math.random() * (textures.length - FIRST_BALL_TEXTURE))];
+        this.texture = textures[FIRST_BALL_TEXTURE + Math.floor(Math.random() * (textures.length - FIRST_BALL_TEXTURE))];//random texture
     }
 
     getModelMatrix() {
@@ -48,13 +45,12 @@ class Sphere {
         return distance < minDistance;
     }
 
-    // Draw this ball's position and size by default() - if no modelMatrix given
+    // Draw this ball's position and size by default()-if no modelMatrix given
     draw(modelMatrix) {
         if (modelMatrix === undefined) {
             modelMatrix = this.getModelMatrix();
         }
         setMaterial(this.materialAmbient, this.materialDiffuse, this.materialSpecular, this.shininess);
-        
         gl.bindTexture(gl.TEXTURE_2D, this.texture);
         setModelView(modelMatrix);
         sphereMesh.draw();

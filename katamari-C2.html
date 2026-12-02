@@ -24,7 +24,7 @@
     uniform mat4 uModelView;
     uniform mat4 uProjection;
 
-    // normal matrix, normalMatrix(modelView, true) from MV.js
+
     uniform mat3 uNormalMatrix;
 
     // light position, already in camera (eye) coordinates
@@ -66,18 +66,18 @@
     varying vec3 vEye;
     varying vec2 vTexCoord;
 
-    // light colour x material colour, computed in JavaScript
+    // light colour x material colour
     uniform vec4 uAmbientProduct;
     uniform vec4 uDiffuseProduct;
     uniform vec4 uSpecularProduct;
 
-    // bigger shininess gives a smaller, sharper highlight
+
     uniform float uShininess;
 
     // texture of the object, read from texture unit 0
     uniform sampler2D uImage0;
 
-    // 1.0 means use the lighting, 0.0 means only the texture (for the sky)
+    // 1.0 means use the lighting, 0.0 means the texture - for the sky
     uniform float uUseLighting;
 
     void main() {
