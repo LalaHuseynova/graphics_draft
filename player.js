@@ -105,9 +105,9 @@ class Player extends Sphere {
     bounceOff(part, s) {
         // Direction from the big ball to our part
         var n = subtract(part.position, s.position);
-        // Keep it flat, so the katamari stays on the ground
+        //  katamari stays on the ground
         n[1] = 0.0;
-        // normalize() of a zero vector gives NaN
+        
         if (length(n) == 0.0) {
             return;
         }
