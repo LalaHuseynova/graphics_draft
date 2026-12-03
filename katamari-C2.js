@@ -62,16 +62,14 @@ var lastMouseY = 0;
 // Keys that are held down now, for example keysDown["w"] is true while W is pressed
 var keysDown = {};
 
-// Light in world coordinates, w = 1 means it is a point light
-// It moves with the sun in update()
+// Fixed light in world coordinates, w = 1 means it is a point light
 var lightPosition = vec4(30.0, 40.0, 20.0, 1.0);
 // Colours of the light
 var lightAmbient = vec4(0.25, 0.25, 0.25, 1.0);
 var lightDiffuse = vec4(1.0, 1.0, 1.0, 1.0);
 var lightSpecular = vec4(1.0, 1.0, 1.0, 1.0);
 
-// Angle of the sun in radians: 0 = sunrise, PI/2 = noon, PI = sunset
-var sunAngle = 0.3;
+var sunAngle = 0.3;//0=sunrise, PI/2 = noon, PI = sunset
 
 // Time of the previous frame in milliseconds
 var lastTime = 0;
@@ -93,19 +91,6 @@ const PLAY_MARGIN = 2.0;
 
 // Number of balls at the start
 const SPHERE_COUNT = 40;
-
-// One full day in 60 seconds, in radians per second
-const SUN_SPEED = 2.0 * Math.PI / 60.0;
-
-// Radius of the sun's circle, inside the sky
-const SUN_DISTANCE = 0.8 * SKY_RADIUS;
-
-// The circle is moved a bit to the side, in metres, so the sun is not exactly above us
-const SUN_TILT = 15.0;
-
-// Sun colour near the horizon (orange) and at noon (almost white)
-const SUN_COLOR_LOW = vec4(1.0, 0.55, 0.25, 1.0);
-const SUN_COLOR_HIGH = vec4(1.0, 1.0, 0.95, 1.0);
 
 // Smallest and largest radius of the balls in metres
 const SPHERE_MIN_RADIUS = 0.3;
@@ -410,18 +395,14 @@ function getInputDirection() {
 function update(dt) {
     player.update(dt, getInputDirection());
 
-    // Move the sun a little each frame
     sunAngle += SUN_SPEED * dt;
     lightPosition = vec4(SUN_DISTANCE * Math.cos(sunAngle), SUN_DISTANCE * Math.sin(sunAngle), SUN_TILT, 1.0);
 
-    // 1 at noon, 0 when the sun is below the ground
     var daylight = Math.max(Math.sin(sunAngle), 0.0);
 
-    // Orange when the sun is low, white when it is high
-    var sunColor = mix(SUN_COLOR_LOW, SUN_COLOR_HIGH, daylight);
+    var sunColor = mix(SUN_COLOR_LOW, SUN_COLOR_HIGH, daylight);//orange when it is near sunset
     lightDiffuse = vec4(daylight * sunColor[0], daylight * sunColor[1], daylight * sunColor[2], 1.0);
     lightSpecular = vec4(daylight, daylight, daylight, 1.0);
-    // lightAmbient stays the same, so the night is dark but not black
 }
 
 // Put SPHERE_COUNT balls at random places on the plane, no two of them can touch
