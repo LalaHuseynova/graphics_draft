@@ -10,6 +10,8 @@ class Player extends Sphere {
     totalVolume;
     velocity;
     orientation;
+    // Balls stuck to the katamari
+    attachments;
 
     constructor(position, radius) {
         super(position, radius);
@@ -18,6 +20,7 @@ class Player extends Sphere {
 
         this.velocity = vec3(0.0, 0.0, 0.0);
         this.orientation = mat4();//at start not turned
+        this.attachments = [];
         // Use a white material so the red satin texture keeps its color.
         this.materialAmbient = vec4(1.0, 1.0, 1.0, 1.0);
         this.materialDiffuse = this.materialAmbient;
@@ -58,6 +61,67 @@ class Player extends Sphere {
     getModelMatrix() {
         return mult(translate(this.position), mult(this.orientation, scalem(this.radius, this.radius, this.radius)));
     }  
+
+    // Stick ball s to the katamari
+    // The offset is saved in the katamari's own frame, so the ball turns with it
+    attach(s) {
+        // For a rotation matrix the transpose is the inverse
+        var inverse = transpose(this.orientation);
+        // w = 0 because it is a direction, not a point
+        var offset = mult(inverse, vec4(subtract(s.position, this.position), 0.0));
+        this.attachments.push({
+            sphere: s,
+            localOffset: vec3(offset[0], offset[1], offset[2]),
+            // So the texture of the ball does not jump when it sticks
+            localRotation: inverse
+        });
+        // The katamari grows by the volume of the new ball
+        this.totalVolume += 4.0 / 3.0 * Math.PI * Math.pow(s.radius, 3);
+    }
+
+    // World position of a stuck ball
+    getAttachmentPosition(att) {
+        // Turn the offset with the katamari, then add the katamari position
+        var offset = mult(this.orientation, vec4(att.localOffset, 0.0));
+        return add(this.position, vec3(offset[0], offset[1], offset[2]));
+    }
+
+    // Model matrix of a stuck ball: it turns around the katamari centre
+    getAttachmentModelMatrix(att) {
+        var r = att.sphere.radius;
+        return mult(translate(this.position), mult(this.orientation, mult(translate(att.localOffset), mult(att.localRotation, scalem(r, r, r)))));
+    }
+
+    // The core and all stuck balls as { position, radius } in world coordinates
+    getParts() {
+        var parts = [{ position: this.position, radius: this.radius }];
+        for (var k = 0; k < this.attachments.length; k++) {
+            parts.push({ position: this.getAttachmentPosition(this.attachments[k]), radius: this.attachments[k].sphere.radius });
+        }
+        return parts;
+    }
+
+    // Bounce off a big ball s that touches part
+    bounceOff(part, s) {
+        // Direction from the big ball to our part
+        var n = subtract(part.position, s.position);
+        // Keep it flat, so the katamari stays on the ground
+        n[1] = 0.0;
+        // normalize() of a zero vector gives NaN
+        if (length(n) == 0.0) {
+            return;
+        }
+        n = normalize(n);
+        // Speed towards the big ball
+        var vn = dot(this.velocity, n);
+        // Only bounce if we move into the ball
+        if (vn < 0.0) {
+            this.velocity = subtract(this.velocity, scale((1.0 + RESTITUTION) * vn, n));
+        }
+        // Push the katamari out so the balls do not overlap
+        var overlap = s.radius + part.radius - length(subtract(part.position, s.position));
+        this.position = add(this.position, scale(overlap + 0.01, n));
+    }
 
     // Radius of a ball with the same volume as the whole katamari.
     effectiveRadius() {

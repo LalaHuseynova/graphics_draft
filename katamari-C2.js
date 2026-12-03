@@ -180,6 +180,12 @@ const MAX_SPEED = 10.0;
 // Below this speed (m/s) and with no key pressed, the ball stops
 const STOP_SPEED = 0.05;
 
+// A ball sticks if its radius is smaller than ATTACH_RATIO * katamari radius
+const ATTACH_RATIO = 1.0;
+
+// How much speed is kept after bouncing off a big ball: 0 = no bounce, 1 = full bounce
+const RESTITUTION = 0.6;
+
 window.onload = init;
 
 function init() {
@@ -402,6 +408,9 @@ function getInputDirection() {
 function update(dt) {
     player.update(dt, getInputDirection());
 
+    // Pick up small balls and bounce off big ones
+    checkCollisions();
+
     sunAngle += SUN_SPEED * dt;
     lightPosition = vec4(SUN_DISTANCE * Math.cos(sunAngle), SUN_DISTANCE * Math.sin(sunAngle), SUN_TILT, 1.0);
 
@@ -410,6 +419,29 @@ function update(dt) {
     var sunColor = mix(SUN_COLOR_LOW, SUN_COLOR_HIGH, daylight);//orange when it is near sunset
     lightDiffuse = vec4(daylight * sunColor[0], daylight * sunColor[1], daylight * sunColor[2], 1.0);
     lightSpecular = vec4(daylight, daylight, daylight, 1.0);
+}
+
+// Check the katamari and every stuck ball against every free ball
+function checkCollisions() {
+    var parts = player.getParts();
+    // Go backwards, so splice() does not skip the next ball
+    for (var i = spheres.length - 1; i >= 0; i--) {
+        var s = spheres[i];
+        for (var k = 0; k < parts.length; k++) {
+            if (s.intersects(parts[k].position, parts[k].radius)) {
+                if (s.radius < ATTACH_RATIO * player.effectiveRadius()) {
+                    // Small ball: stick it on and remove it from the free balls
+                    player.attach(s);
+                    spheres.splice(i, 1);
+                } else {
+                    // Big ball: bounce back
+                    player.bounceOff(parts[k], s);
+                }
+                // This ball is handled, go to the next one
+                break;
+            }
+        }
+    }
 }
 
 // Put SPHERE_COUNT balls at random places on the plane, no two of them can touch
@@ -504,6 +536,12 @@ function render() {
 
     // Draw the katamari after the other balls
     player.draw();
+
+    // Draw the stuck balls, they turn together with the katamari
+    for (var k = 0; k < player.attachments.length; k++) {
+        var att = player.attachments[k];
+        att.sphere.draw(player.getAttachmentModelMatrix(att));
+    }
 
     requestAnimFrame(render);
 }
