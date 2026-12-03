@@ -83,6 +83,13 @@ const SPHERE_SLICES = 48; // division around y-axis
 // Size of the scene in metres, the sky later will have the same radius
 const SKY_RADIUS = 60.0;
 
+// Parameters for the sun's 60-second orbit and color change.
+const SUN_SPEED = 2.0 * Math.PI / 60.0;
+const SUN_DISTANCE = 0.8 * SKY_RADIUS;
+const SUN_TILT = 15.0;
+const SUN_COLOR_LOW = vec4(1.0, 0.55, 0.25, 1.0);
+const SUN_COLOR_HIGH = vec4(1.0, 1.0, 0.95, 1.0);
+
 // Half size of the ground plane, same as the sky so the ground reaches it
 const PLANE_HALF_SIZE = SKY_RADIUS;
 
