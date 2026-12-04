@@ -186,6 +186,9 @@ const ATTACH_RATIO = 1.0;
 // How much speed is kept after bouncing off a big ball: 0 = no bounce, 1 = full bounce
 const RESTITUTION = 0.6;
 
+// How fast the katamari moves to its new height on the ground, in 1/s
+const SETTLE_SPEED = 10.0;
+
 window.onload = init;
 
 function init() {
@@ -410,6 +413,12 @@ function update(dt) {
 
     // Pick up small balls and bounce off big ones
     checkCollisions();
+
+    // Keep the lowest stuck ball on the ground, this makes the katamari wobble
+    player.settleOnGround(dt);
+
+    // Bounce back from the sky
+    player.bounceOffSky();
 
     sunAngle += SUN_SPEED * dt;
     lightPosition = vec4(SUN_DISTANCE * Math.cos(sunAngle), SUN_DISTANCE * Math.sin(sunAngle), SUN_TILT, 1.0);

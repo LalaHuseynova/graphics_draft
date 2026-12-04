@@ -123,6 +123,55 @@ class Player extends Sphere {
         this.position = add(this.position, scale(overlap + 0.01, n));
     }
 
+    // // kept the lowest ball on the grass so the katamari goes up and down when it rolls
+    settleOnGround(dt) {
+        var parts = this.getParts();
+        // Find the lowest point of the katamari
+        var lowest = parts[0].position[1] - parts[0].radius;
+        for (var k = 1; k < parts.length; k++) {
+            lowest = Math.min(lowest, parts[k].position[1] - parts[k].radius);
+        }
+        if (lowest < 0.0) {
+            // A ball is under the grass, so lift the katamari up
+            this.position[1] -= lowest;
+        } else {
+            // In the air: come down only part of the way each frame, so it is smooth
+            this.position[1] -= lowest * Math.min(1.0, SETTLE_SPEED * dt);
+        }
+    }
+
+    boundingRadius() {
+        var result = this.radius;
+        for (var k = 0; k < this.attachments.length; k++) {
+            var att = this.attachments[k];
+            result = Math.max(result, length(att.localOffset) + att.sphere.radius);
+        }
+        return result;
+    }
+
+    // bounce off the inside of the sky sphere (its centre is at the origin)
+    bounceOffSky() {
+        // How far from the centre the katamari reaches
+        var reach = length(this.position) + this.boundingRadius();
+        // Flat direction back to the centre
+        var n = vec3(-this.position[0], 0.0, -this.position[2]);
+
+        // Only if we touch the sky, and n is not zero 
+        if (reach > SKY_RADIUS && length(n) > 0.0) {
+            n = normalize(n);
+
+            // Speed towards the sky
+            var vn = dot(this.velocity, n);
+            
+            // Only bounce if we move into the sky, same formula as bounceOff
+            if (vn < 0.0) {
+                this.velocity = subtract(this.velocity, scale((1.0 + RESTITUTION) * vn, n));
+            }
+            // Push the katamari back inside
+            this.position = add(this.position, scale(reach - SKY_RADIUS, n));
+        }
+    }
+
     // Radius of a ball with the same volume as the whole katamari.
     effectiveRadius() {
         return Math.cbrt(3.0 * this.totalVolume / (4.0 * Math.PI));
