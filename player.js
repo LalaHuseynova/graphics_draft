@@ -123,7 +123,7 @@ class Player extends Sphere {
         this.position = add(this.position, scale(overlap + 0.01, n));
     }
 
-    // // kept the lowest ball on the grass so the katamari goes up and down when it rolls
+    // kept the lowest ball on the grass so the katamari goes up and down when it rolls
     settleOnGround(dt) {
         var parts = this.getParts();
         // Find the lowest point of the katamari
