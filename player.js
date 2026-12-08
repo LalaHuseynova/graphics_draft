@@ -10,6 +10,7 @@ class Player extends Sphere {
     totalVolume;
     velocity;
     orientation;
+    
     // Balls stuck to the katamari
     attachments;
 
@@ -62,8 +63,8 @@ class Player extends Sphere {
         return mult(translate(this.position), mult(this.orientation, scalem(this.radius, this.radius, this.radius)));
     }  
 
-    // Stick ball s to the katamari
-    // The offset is saved in the katamari's own frame, so the ball turns with it
+    // stick ball s to the katamari
+    //  offset is saved in the katamari's own frame, so the ball turns with it
     attach(s) {
         // For a rotation matrix the transpose is the inverse
         var inverse = transpose(this.orientation);
@@ -79,7 +80,7 @@ class Player extends Sphere {
         this.totalVolume += 4.0 / 3.0 * Math.PI * Math.pow(s.radius, 3);
     }
 
-    // World position of a stuck ball
+    // world position of a stuck ball
     getAttachmentPosition(att) {
         // Turn the offset with the katamari, then add the katamari position
         var offset = mult(this.orientation, vec4(att.localOffset, 0.0));
@@ -92,7 +93,7 @@ class Player extends Sphere {
         return mult(translate(this.position), mult(this.orientation, mult(translate(att.localOffset), mult(att.localRotation, scalem(r, r, r)))));
     }
 
-    // The core and all stuck balls as { position, radius } in world coordinates
+    // The core and all stuck balls as position, radius in world coordinates
     getParts() {
         var parts = [{ position: this.position, radius: this.radius }];
         for (var k = 0; k < this.attachments.length; k++) {

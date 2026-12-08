@@ -9,7 +9,7 @@ var canvas;
 var gl;
 var program;
 
-// Transformation matrices
+
 var matrixProjection = mat4(); // camera space to clip space
 var matrixView = mat4(); // world to camera space
 var matrixModelview = mat4(); // matrixView * model matrix
@@ -83,7 +83,7 @@ const SPHERE_SLICES = 48; // division around y-axis
 // Size of the scene in metres, the sky later will have the same radius
 const SKY_RADIUS = 60.0;
 
-// Parameters for the sun's 60-second orbit and color change.
+// parameters for the sun's 60-second orbit and color change.
 const SUN_SPEED = 2.0 * Math.PI / 60.0;
 const SUN_DISTANCE = 0.8 * SKY_RADIUS;
 const SUN_TILT = 15.0;
@@ -180,14 +180,14 @@ const MAX_SPEED = 10.0;
 // Below this speed (m/s) and with no key pressed, the ball stops
 const STOP_SPEED = 0.05;
 
+const SETTLE_SPEED = 10.08;
+
 // A ball sticks if its radius is smaller than ATTACH_RATIO * katamari radius
 const ATTACH_RATIO = 1.0;
 
 // How much speed is kept after bouncing off a big ball: 0 = no bounce, 1 = full bounce
 const RESTITUTION = 0.6;
 
-// How fast the katamari moves to its new height on the ground, in 1/s
-const SETTLE_SPEED = 10.0;
 
 window.onload = init;
 
@@ -550,7 +550,7 @@ function render() {
     for (var k = 0; k < player.attachments.length; k++) {
         var att = player.attachments[k];
         att.sphere.draw(player.getAttachmentModelMatrix(att));
-    }
+        }
 
     requestAnimFrame(render);
 }
