@@ -13,6 +13,8 @@
     html, body { margin: 0; height: 100%; overflow: hidden; background-color: #888888; }
     #gl-canvas { display: block; width: 100%; height: 100%; }
     #controls { position: absolute; top: 8px; left: 8px; color: white; font-family: sans-serif; }
+    /* katamari size in the top right corner  */
+    #size { position: absolute; top: 8px; right: 8px; color: black; font-family: sans-serif; font-size: 20px; }
 </style>
 
 <script id="vertex-shader" type="x-shader/x-vertex">
@@ -27,6 +29,9 @@
 
     uniform mat3 uNormalMatrix;
 
+    // size of a star in pixels, only used when we draw the stars as points
+    uniform float uPointSize;
+
     // light position, already in camera (eye) coordinates
     uniform vec4 uLightPosition;
 
@@ -36,7 +41,16 @@
     varying vec3 vEye;
     varying vec2 vTexCoord;
 
+    // direction from the sky centre to this point, only used for the sky
+    varying vec3 vSkyDir;
+
+    // brightness of a star, only used for the stars
+    varying float vStarBrightness;
+
     void main() {
+        // the sky mesh is a unit half-sphere, so its model position is already the direction
+        vSkyDir = aPosition.xyz;
+
         // vertex position in camera coordinates, the camera is at the origin there
         vec3 pos = (uModelView * aPosition).xyz;
 
@@ -53,6 +67,11 @@
 
         // Move the vertex to clip space using the matrices from right to left.
         gl_Position = uProjection * uModelView * aPosition;
+
+        // for the stars normal.x is the brightness: bright stars are a little bigger.
+        // For triangles gl_PointSize is ignored.
+        vStarBrightness = aNormal.x;
+        gl_PointSize = uPointSize * (0.6 + 0.8 * aNormal.x);
     }
 </script>
 
@@ -65,6 +84,8 @@
     varying vec3 vLight;
     varying vec3 vEye;
     varying vec2 vTexCoord;
+    varying vec3 vSkyDir;
+    varying float vStarBrightness;
 
     // light colour x material colour
     uniform vec4 uAmbientProduct;
@@ -80,13 +101,92 @@
     // 1.0 means use the lighting, 0.0 means the texture - for the sky
     uniform float uUseLighting;
 
+    // sky, all colours are set in updateSky() in katamari-C2.js ----
+    // direction to the sun in world coordinates (the moon is on the opposite side)
+    uniform vec3 uSunDir;
+
+    // sky colour straight up and at the horizon
+    uniform vec3 uZenithColor;
+    uniform vec3 uHorizonColor;
+
+    // colour of the clouds for the time of day
+    uniform vec3 uCloudColor;
+
+    // sunset glow: orange right at the sun, pink further away
+    uniform vec3 uGlowInner;
+    uniform vec3 uGlowOuter;
+
+    // 0 by day and at night, 1 when the sun is at the horizon
+    uniform float uSunsetAmount;
+
+    // colour of the sun disc and the moon disc (black when they are hidden)
+    uniform vec3 uSunDiscColor;
+    uniform vec3 uMoonDiscColor;
+
+    // 1.0 while we draw the stars
+    uniform float uDrawStars;
+
+    // how much the stars show: 0 by day, 1 at night
+    uniform float uStarAmount;
+
+    // size of the sun and the moon in the sky (distance on the unit sphere, about radians)
+    const float SUN_RADIUS = 0.045;
+    const float MOON_RADIUS = 0.03;
+    
+    // the lowest part of the sky (as dir.y) that fades into the haze
+    const float SKY_HAZE = 0.12;
+
     void main() {
         // colour of the texture at this point
         vec4 texColor = texture2D(uImage0, vTexCoord);
 
-        // the sky is not lit, we only show its texture
+        // a star: a small round dot, hidden by clouds and faded near the horizon haze
+        if (uDrawStars > 0.5) {
+            // gl_PointCoord goes from 0 to 1 across the point, 0.5 is its centre
+            float d = length(gl_PointCoord - vec2(0.5));
+            float spot = 1.0 - smoothstep(0.25, 0.5, d);
+            float clear = 1.0 - texColor.r;
+            float aboveHaze = smoothstep(0.03, 0.25, normalize(vSkyDir).y);
+            // slightly blue-white starlight, added on top of the sky (additive blending)
+            gl_FragColor = vec4(vec3(0.9, 0.95, 1.0) * spot * vStarBrightness * clear * aboveHaze * uStarAmount, 1.0);
+            return;
+        }
+
+        // the sky is not lit, its colour is made here from the time of day and the cloud texture
         if (uUseLighting < 0.5) {
-            gl_FragColor = texColor;
+            vec3 dir = normalize(vSkyDir);
+            // height above the horizon: 0 at the horizon, 1 straight up
+            float h = max(dir.y, 0.0);
+
+            // darker blue at the top, lighter near the horizon; sqrt keeps the light band low
+            vec3 sky = mix(uHorizonColor, uZenithColor, sqrt(h));
+
+            // sunset glow only around the sun, strongest near the horizon
+            float toSun = max(dot(dir, uSunDir), 0.0);
+            float glow = uSunsetAmount * pow(toSun, 4.0) * (1.0 - 0.6 * h);
+            vec3 glowColor = mix(uGlowOuter, uGlowInner, pow(toSun, 12.0));
+            sky = mix(sky, glowColor, glow * 0.85);
+
+            // sun disc with a soft glare, and the moon disc on the opposite side
+            float dSun = length(dir - uSunDir);
+            sky += uSunDiscColor * (1.0 - smoothstep(SUN_RADIUS * 0.85, SUN_RADIUS, dSun));
+            sky += uSunDiscColor * 0.25 * exp(-dSun * 6.0);
+            float dMoon = length(dir + uSunDir);
+            sky += uMoonDiscColor * (1.0 - smoothstep(MOON_RADIUS * 0.8, MOON_RADIUS, dMoon));
+            sky += uMoonDiscColor * 0.08 * exp(-dMoon * 8.0);
+
+            // clouds: red = how much cloud, green = how thick (thick clouds are darker underneath)
+            float density = texColor.r;
+            float thick = texColor.g;
+            vec3 cloud = mix(uCloudColor, glowColor, min(glow * 1.2, 1.0)) * (1.0 - 0.3 * thick);
+            // thin cloud edges near the sun are lit brighter
+            cloud += uSunDiscColor * 0.3 * exp(-dSun * 5.0) * (1.0 - thick);
+            sky = mix(sky, cloud, density);
+
+            // lighter band just above the horizon
+            sky = mix(sky, uHorizonColor, 0.8 * (1.0 - smoothstep(0.0, SKY_HAZE, h)));
+
+            gl_FragColor = vec4(sky, 1.0);
             return;
         }
 
@@ -125,6 +225,8 @@
 <script type="text/javascript" src="player.js"></script>
 <script type="text/javascript" src="camera.js"></script>
 <script type="text/javascript" src="katamari-C2.js"></script>
+<!-- sky.js uses constants from katamari-C2.js, so it comes after it -->
+<script type="text/javascript" src="sky.js"></script>
 </head>
 
 <body style="background-color: #888888;">
@@ -132,5 +234,6 @@
         Sorry ... your browser doesn't support the HTML5 canvas element.
     </canvas>
     <div id="controls">W A S D / arrows: move &middot; drag mouse: rotate view</div>
+    <div id="size"></div>
 </body>
 </html>

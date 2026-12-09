@@ -36,10 +36,9 @@ var planeMesh;
 // All random balls lying on the plane
 var spheres = [];
 
-// Sky sphere
+
 var skySphere;
 
-// WebGL texture objects, same order as TEXTURE_FILES
 var textures = [];
 
 // 64 x 64 checkerboard
@@ -52,24 +51,25 @@ var texturesLoaded = 0;
 var player;
 var camera;
 
-// Check if the mouse button is pressed
 var mouseDown = false;
 
 // Mouse position in the last event, in pixels
 var lastMouseX = 0;
 var lastMouseY = 0;
 
-// Keys that are held down now, for example keysDown["w"] is true while W is pressed
+// on the Azerbaijani layout 
 var keysDown = {};
+var sizeDisplay;
 
 // Fixed light in world coordinates, w = 1 means it is a point light
 var lightPosition = vec4(30.0, 40.0, 20.0, 1.0);
+
 // Colours of the light
 var lightAmbient = vec4(0.25, 0.25, 0.25, 1.0);
 var lightDiffuse = vec4(1.0, 1.0, 1.0, 1.0);
 var lightSpecular = vec4(1.0, 1.0, 1.0, 1.0);
 
-var sunAngle = 0.3;//0=sunrise, PI/2 = noon, PI = sunset
+var sunAngle = 0.3;// 0=sunrise, PI/2 = noon, PI = sunset
 
 // Time of the previous frame in milliseconds
 var lastTime = 0;
@@ -83,12 +83,23 @@ const SPHERE_SLICES = 48; // division around y-axis
 // Size of the scene in metres, the sky later will have the same radius
 const SKY_RADIUS = 60.0;
 
-// parameters for the sun's 60-second orbit and color change.
-const SUN_SPEED = 2.0 * Math.PI / 60.0;
-const SUN_DISTANCE = 0.8 * SKY_RADIUS;
-const SUN_TILT = 15.0;
-const SUN_COLOR_LOW = vec4(1.0, 0.55, 0.25, 1.0);
-const SUN_COLOR_HIGH = vec4(1.0, 1.0, 0.95, 1.0);
+
+// Size in pixels: 1024 around the sky and 256 from the top to the horizon.
+// The half-sky is 4 times wider than high, so the pixels are square. Both are powers of 2 for mipmaps.
+const CLOUD_TEX_WIDTH = 1024;
+const CLOUD_TEX_HEIGHT = 256;
+
+// Clouds per unit of the cloud layer, bigger means smaller clouds
+const CLOUD_SCALE = 4.0;
+
+// Number of noise layers, each one adds smaller details
+const CLOUD_OCTAVES = 6;
+
+// Noise value where the clouds start, bigger means fewer clouds
+const CLOUD_COVER = 0.5;
+
+// How soft the cloud edges are, smaller means sharper
+const CLOUD_SOFTNESS = 0.1;
 
 // Half size of the ground plane, same as the sky so the ground reaches it
 const PLANE_HALF_SIZE = SKY_RADIUS;
@@ -111,7 +122,6 @@ const START_GAP = 3.0;
 
 const TEXTURE_FILES = [
     "textures/nat-grass.bmp",
-    "textures/nat-cloudsky.bmp",
     "textures/art-satin-red.bmp",
     "textures/nat-water.bmp",
     "textures/nat-marble.bmp",
@@ -121,12 +131,12 @@ const TEXTURE_FILES = [
 ];
 
 // Index of each texture in TEXTURE_FILES
+// The sky texture is not a file, it is made by makeCloudTexture()
 const GRASS_TEXTURE = 0;
-const SKY_TEXTURE = 1;
-const PLAYER_TEXTURE = 2;
+const PLAYER_TEXTURE = 1;
 
 // The balls pick a random texture from this index to the end
-const FIRST_BALL_TEXTURE = 3;
+const FIRST_BALL_TEXTURE = 2;
 
 // Grass texture repeats
 const PLANE_TILES = 12;
@@ -180,14 +190,13 @@ const MAX_SPEED = 10.0;
 // Below this speed (m/s) and with no key pressed, the ball stops
 const STOP_SPEED = 0.05;
 
-const SETTLE_SPEED = 10.08;
+const SETTLE_SPEED = 10.0;
 
 // A ball sticks if its radius is smaller than ATTACH_RATIO * katamari radius
 const ATTACH_RATIO = 1.0;
 
 // How much speed is kept after bouncing off a big ball: 0 = no bounce, 1 = full bounce
 const RESTITUTION = 0.6;
-
 
 window.onload = init;
 
@@ -212,6 +221,9 @@ function init() {
     // Keyboard handlers to move the player
     window.onkeydown = onKeyDown;
     window.onkeyup = onKeyUp;
+
+    // Text element for the katamari size, updated every frame in render()
+    sizeDisplay = document.getElementById("size");
 
     // Configure WebGL
     gl.clearColor(0.0, 0.0, 0.0, 1.0);
@@ -249,7 +261,7 @@ function init() {
         }
     }
 
-    // We only use texture unit 0
+    // we only use texture unit 0
     gl.activeTexture(gl.TEXTURE0);
 
     // Load all textures before the balls are made, so every ball can get one
@@ -274,9 +286,8 @@ function init() {
     player = new Player(vec3(0.0, PLAYER_RADIUS, 0.0), PLAYER_RADIUS);
     camera = new Camera();
 
-    // Create the sky sphere
-    skySphere = new Sphere(vec3(0.0, 0.0, 0.0), SKY_RADIUS);
-    skySphere.texture = textures[SKY_TEXTURE];
+    // Sky, sun, moon and stars
+    initSky();
 
     console.log("init... End");
 }
@@ -373,16 +384,17 @@ function onWindowBlur() {
 
 // Remember that a key is pressed
 function onKeyDown(e) {
-    keysDown[e.key.toLowerCase()] = true;
+    keysDown[e.code] = true;
+    
     // Stop the arrow keys from scrolling the page
-    if (e.key.startsWith("Arrow")) {
+    if (e.code.startsWith("Arrow")) {
         e.preventDefault();
     }
 }
 
 // Remember that a key is released
 function onKeyUp(e) {
-    keysDown[e.key.toLowerCase()] = false;
+    keysDown[e.code] = false;
 }
 
 // Direction the keys push the player, relative to the camera
@@ -392,16 +404,16 @@ function getInputDirection() {
     var right = camera.getRight();
     var direction = vec3(0.0, 0.0, 0.0);
 
-    if (keysDown["w"] || keysDown["arrowup"]) {
+    if (keysDown["KeyW"] || keysDown["ArrowUp"]) {
         direction = add(direction, forward);
     }
-    if (keysDown["s"] || keysDown["arrowdown"]) {
+    if (keysDown["KeyS"] || keysDown["ArrowDown"]) {
         direction = subtract(direction, forward);
     }
-    if (keysDown["d"] || keysDown["arrowright"]) {
+    if (keysDown["KeyD"] || keysDown["ArrowRight"]) {
         direction = add(direction, right);
     }
-    if (keysDown["a"] || keysDown["arrowleft"]) {
+    if (keysDown["KeyA"] || keysDown["ArrowLeft"]) {
         direction = subtract(direction, right);
     }
     return direction;
@@ -411,23 +423,119 @@ function getInputDirection() {
 function update(dt) {
     player.update(dt, getInputDirection());
 
-    // Pick up small balls and bounce off big ones
     checkCollisions();
-
-    // Keep the lowest stuck ball on the ground, this makes the katamari wobble
     player.settleOnGround(dt);
-
-    // Bounce back from the sky
     player.bounceOffSky();
 
-    sunAngle += SUN_SPEED * dt;
-    lightPosition = vec4(SUN_DISTANCE * Math.cos(sunAngle), SUN_DISTANCE * Math.sin(sunAngle), SUN_TILT, 1.0);
+    // Move the sun, then set the sky colours and the light for the new time of day
+    updateSky(dt);
+}
 
-    var daylight = Math.max(Math.sin(sunAngle), 0.0);
+// smoothstep() like in GLSL: 0 below e0, 1 above e1, a smooth S-curve between.
+// It also works with e0 > e1, then it goes from 1 down to 0.
+function smoothstep(e0, e1, x) {
+    var t = Math.min(Math.max((x - e0) / (e1 - e0), 0.0), 1.0);
+    return t * t * (3.0 - 2.0 * t);
+}
 
-    var sunColor = mix(SUN_COLOR_LOW, SUN_COLOR_HIGH, daylight);//orange when it is near sunset
-    lightDiffuse = vec4(daylight * sunColor[0], daylight * sunColor[1], daylight * sunColor[2], 1.0);
-    lightSpecular = vec4(daylight, daylight, daylight, 1.0);
+// ---- Cloud texture ----
+// The clouds are made with value noise added in several layers (fractal Brownian motion).
+// Idea: K. Perlin, "An Image Synthesizer", SIGGRAPH 1985, and
+// P. Gonzalez Vivo and J. Lowe, "The Book of Shaders", chapters 11 and 13 (thebookofshaders.com).
+
+// Random number from 0 to 1 for the grid point (ix, iz), always the same for the same point.
+// The first two multipliers are large primes from the xxHash32 hash function (Y. Collet).
+function hash2(ix, iz) {
+    var h = (Math.imul(ix, 374761393) + Math.imul(iz, 668265263)) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    h = h ^ (h >>> 16);
+    return (h >>> 0) / 4294967295;
+}
+
+// Value noise: random numbers on a grid, blended smoothly between the grid points
+function valueNoise(x, z) {
+    var ix = Math.floor(x);
+    var iz = Math.floor(z);
+    var fx = x - ix;
+    var fz = z - iz;
+    // smooth blend weights, so the grid is not visible
+    var ux = fx * fx * (3.0 - 2.0 * fx);
+    var uz = fz * fz * (3.0 - 2.0 * fz);
+    var a = hash2(ix, iz);
+    var b = hash2(ix + 1, iz);
+    var c = hash2(ix, iz + 1);
+    var d = hash2(ix + 1, iz + 1);
+    return (a + (b - a) * ux) * (1.0 - uz) + (c + (d - c) * ux) * uz;
+}
+
+// Several noise layers, each one twice as small and half as strong as the one before.
+// footprint is how much of the cloud layer one texture pixel covers: layers smaller than
+// a pixel are replaced by their average 0.5, otherwise they would flicker (aliasing).
+function cloudNoise(x, z, footprint) {
+    var sum = 0.0;
+    var amplitude = 0.5;
+    var frequency = 1.0;
+    var total = 0.0;
+    for (var o = 0; o < CLOUD_OCTAVES; o++) {
+        var keep = Math.min(Math.max(1.5 - 2.0 * frequency * footprint, 0.0), 1.0);
+        // the offset moves each layer, so the layers do not line up at the origin
+        var n = valueNoise(x * frequency + 17.3 * o, z * frequency + 5.1 * o);
+        sum += amplitude * (keep * n + (1.0 - keep) * 0.5);
+        total += amplitude;
+        amplitude *= 0.5;
+        frequency *= 2.0;
+    }
+    return sum / total;
+}
+
+// Make the cloud texture for the sky half-sphere.
+// Each pixel is a direction in the sky, with the same mapping as Mesh.makeSkySphere().
+// The clouds lie on a flat layer above the scene: we follow the direction up to that layer,
+// so clouds near the horizon are further away and look smaller, like real clouds.
+// Red = how much cloud (0..1), green = how thick the cloud is (for darker cloud bottoms).
+function makeCloudTexture() {
+    var data = new Uint8Array(4 * CLOUD_TEX_WIDTH * CLOUD_TEX_HEIGHT);
+    // angle of one pixel row, from the top (0) down to the horizon (90 degrees)
+    var rowAngle = 0.5 * Math.PI / CLOUD_TEX_HEIGHT;
+
+    for (var row = 0; row < CLOUD_TEX_HEIGHT; row++) {
+        var theta = (row + 0.5) * rowAngle;
+        var up = Math.cos(theta);
+        var out = Math.sin(theta);
+        // distance along the direction to the cloud layer at height 1 (limited at the horizon)
+        var t = 1.0 / Math.max(up, 0.05);
+        // near the horizon one pixel covers a big part of the layer
+        var footprint = CLOUD_SCALE * rowAngle * t * t;
+        // no clouds right at the horizon, the haze is there
+        var horizonFade = smoothstep(0.03, 0.25, up);
+
+        for (var col = 0; col < CLOUD_TEX_WIDTH; col++) {
+            var phi = (col + 0.5) * 2.0 * Math.PI / CLOUD_TEX_WIDTH;
+            // point on the cloud layer
+            var x = out * Math.cos(phi) * t * CLOUD_SCALE;
+            var z = out * Math.sin(phi) * t * CLOUD_SCALE;
+            var n = cloudNoise(x, z, footprint);
+
+            var density = smoothstep(CLOUD_COVER, CLOUD_COVER + CLOUD_SOFTNESS, n) * horizonFade;
+            var thickness = Math.min(Math.max((n - CLOUD_COVER) / (1.0 - CLOUD_COVER), 0.0), 1.0);
+
+            var k = 4 * (row * CLOUD_TEX_WIDTH + col);
+            data[k] = Math.round(255 * density);
+            data[k + 1] = Math.round(255 * thickness);
+            data[k + 2] = 0;
+            data[k + 3] = 255;
+        }
+    }
+
+    var texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, CLOUD_TEX_WIDTH, CLOUD_TEX_HEIGHT, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    // smooth both inside a mipmap level and between levels
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    // around the sky the texture wraps (default REPEAT), from top to horizon it must not
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return texture;
 }
 
 // Check the katamari and every stuck ball against every free ball
@@ -439,14 +547,11 @@ function checkCollisions() {
         for (var k = 0; k < parts.length; k++) {
             if (s.intersects(parts[k].position, parts[k].radius)) {
                 if (s.radius < ATTACH_RATIO * player.effectiveRadius()) {
-                    // Small ball: stick it on and remove it from the free balls
                     player.attach(s);
                     spheres.splice(i, 1);
                 } else {
-                    // Big ball: bounce back
                     player.bounceOff(parts[k], s);
                 }
-                // This ball is handled, go to the next one
                 break;
             }
         }
@@ -454,7 +559,7 @@ function checkCollisions() {
 }
 
 // Put SPHERE_COUNT balls at random places on the plane, no two of them can touch
-// We pick a random place and radius, if it touches another ball we throw it away and try again
+// we choose a random place and radius, if it touches another ball we throw it away and try again
 function placeSpheres() {
     spheres = [];
     var attempts = 0;
@@ -507,7 +612,6 @@ function setMaterial(ambient, diffuse, specular, shininess) {
 }
 
 function render() {
-    // Time since the last frame in seconds, not bigger than MAX_DT
     var now = Date.now();
     var dt = Math.min((now - lastTime) / 1000.0, MAX_DT);
     lastTime = now;
@@ -525,10 +629,8 @@ function render() {
     // Use texture unit 0
     gl.uniform1i(uImage0, 0);
 
-    // Draw the sky without lighting
-    gl.uniform1f(uUseLighting, 0.0);
-    skySphere.draw();
-    gl.uniform1f(uUseLighting, 1.0);
+    // Draw the sky first 
+    drawSky();
 
     // Draw the grass
     setMaterial(vec4(0.9, 0.9, 0.9, 1.0), vec4(0.9, 0.9, 0.9, 1.0), vec4(0.1, 0.1, 0.1, 1.0), 5.0);
@@ -550,7 +652,10 @@ function render() {
     for (var k = 0; k < player.attachments.length; k++) {
         var att = player.attachments[k];
         att.sphere.draw(player.getAttachmentModelMatrix(att));
-        }
+    }    
+
+    // show the size -  the radius of one ball with the same volume as the whole katamari
+    sizeDisplay.textContent = "Size: " + player.effectiveRadius().toFixed(2) + " m · balls: " + player.attachments.length;
 
     requestAnimFrame(render);
 }
