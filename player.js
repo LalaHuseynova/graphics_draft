@@ -80,6 +80,44 @@ class Player extends Sphere {
         this.totalVolume += 4.0 / 3.0 * Math.PI * Math.pow(s.radius, 3);
     }
 
+    // Move ball s straight towards the katamari centre until it touches the core or a stuck ball.
+    // Used for balls caught by the pickup zone in checkCollisions(), so they do not float in a gap.
+    // The ball moves on the line centre + t * dir. It touches a part when its distance to that
+    // part is the sum of both radii: t * t + 2 * b * t + c = 0, where b = dot(centre - part, dir)
+    // and c = |centre - part|^2 - (sum of radii)^2. We keep the first contact on the way in.
+    pullToSurface(s) {
+        var toBall = subtract(s.position, this.position);
+        var distance = length(toBall);
+        if (distance == 0.0) {
+            return;
+        }
+        // Direction from the katamari centre to the ball (scale, because normalize() changes its input)
+        var dir = scale(1.0 / distance, toBall);
+        var parts = this.getParts();
+        // How far from the centre the ball stops, the core always stops it at the latest
+        var stop = 0.0;
+        for (var k = 0; k < parts.length; k++) {
+            var q = subtract(this.position, parts[k].position);
+            var touch = parts[k].radius + s.radius;
+            var b = dot(q, dir);
+            var disc = b * b - (dot(q, q) - touch * touch);
+            // The line misses this part
+            if (disc < 0.0) {
+                continue;
+            }
+            var far = -b + Math.sqrt(disc);
+            var near = -b - Math.sqrt(disc);
+            if (far <= distance) {
+                // The ball reaches this part on the way in
+                stop = Math.max(stop, far);
+            } else if (near <= distance) {
+                // The ball already touches this part, it does not need to move
+                stop = distance;
+            }
+        }
+        s.position = add(this.position, scale(stop, dir));
+    }
+
     // world position of a stuck ball
     getAttachmentPosition(att) {
         // Turn the offset with the katamari, then add the katamari position
