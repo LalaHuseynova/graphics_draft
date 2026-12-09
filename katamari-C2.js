@@ -541,21 +541,9 @@ function makeCloudTexture() {
 // Check the katamari and every stuck ball against every free ball
 function checkCollisions() {
     var parts = player.getParts();
-    // Pickup zone: a sphere around the core that reaches down to the grass.
-    // The katamari stands on its stuck balls like a table on its legs, so a small ball
-    // can pass under the core between them without touching anything. Inside this zone it is picked up.
-    // At the start (nothing stuck) the core is on the grass, so the zone is just the core.
-    var pickupRadius = Math.max(player.effectiveRadius(), player.position[1]);
     // Go backwards, so splice() does not skip the next ball
     for (var i = spheres.length - 1; i >= 0; i--) {
         var s = spheres[i];
-        if (s.radius < ATTACH_RATIO * player.effectiveRadius() && s.intersects(player.position, pickupRadius)) {
-            // Move it in until it touches the katamari, so it does not float in a gap
-            player.pullToSurface(s);
-            player.attach(s);
-            spheres.splice(i, 1);
-            continue;
-        }
         for (var k = 0; k < parts.length; k++) {
             if (s.intersects(parts[k].position, parts[k].radius)) {
                 if (s.radius < ATTACH_RATIO * player.effectiveRadius()) {
