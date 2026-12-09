@@ -5,10 +5,8 @@
 */
 "use strict";
 
-// Sky, sun, moon, stars and the day-night cycle (Requirements A4 and B4).
-// Uses gl, program, SKY_RADIUS, SPHERE_STACKS, SPHERE_SLICES, setModelView(), smoothstep()
-// and makeCloudTexture() from katamari-C2.js, so this file is loaded after it.
-// It sets lightPosition, lightAmbient, lightDiffuse and lightSpecular for the ground and balls.
+
+
 
 // Shader uniform locations for the sky and the stars
 var uSunDir;
@@ -27,6 +25,7 @@ var uStarAmount;
 // Sky sphere, its mesh (the upper half of a sphere) and its cloud texture made in code
 var skySphere;
 var skyMesh;
+
 // Stars as points on the sky, they show at night
 var starMesh;
 var cloudTexture;
@@ -49,6 +48,7 @@ var starAmount = 0.0;
 // That gives about 25 s of full daylight, 10 s for each sunrise and sunset, and 15 s of full night.
 const DAY_SUN_SPEED = Math.PI / 40.0;
 const NIGHT_SUN_SPEED = Math.PI / 20.0;
+
 // Around the horizon the speed changes smoothly between these sun heights, so it does not jump
 const SUN_SPEED_BLEND = 0.2;
 const SUN_DISTANCE = 0.8 * SKY_RADIUS;
@@ -61,18 +61,22 @@ const SUN_COLOR_HIGH = vec4(1.0, 1.0, 0.95, 1.0);
 const ZENITH_DAY = vec3(0.13, 0.33, 0.72);
 const ZENITH_SUNSET = vec3(0.12, 0.24, 0.52);
 const ZENITH_NIGHT = vec3(0.01, 0.02, 0.06);
+
 // Sky at the horizon: lighter and hazier than the top.
 // At sunset a warm pale grey, the orange and pink come only from the glow around the sun.
 const HORIZON_DAY = vec3(0.62, 0.76, 0.90);
 const HORIZON_SUNSET = vec3(0.70, 0.68, 0.68);
 const HORIZON_NIGHT = vec3(0.05, 0.07, 0.14);
+
 // Clouds: white by day, warm grey at sunset (near the sun the glow colours them), dark grey at night
 const CLOUD_DAY = vec3(0.97, 0.97, 1.0);
 const CLOUD_SUNSET = vec3(0.56, 0.52, 0.53);
 const CLOUD_NIGHT = vec3(0.07, 0.08, 0.12);
+
 // Sunset glow around the sun: orange close to it, pink further away
 const GLOW_INNER = vec3(1.0, 0.55, 0.2);
 const GLOW_OUTER = vec3(0.92, 0.42, 0.52);
+
 // Ambient light on the ground and balls, it follows the sky colour
 const AMBIENT_DAY = vec3(0.25, 0.26, 0.29);
 const AMBIENT_SUNSET = vec3(0.22, 0.19, 0.20);
@@ -146,7 +150,7 @@ function blendSky(dayColor, sunsetColor, nightColor, day, sunset, night) {
     return add(add(scale(day, dayColor), scale(sunset, sunsetColor)), scale(night, nightColor));
 }
 
-// Move the sun on its orbit and set the sky colours and the light (Requirement B4).
+// Move the sun on its orbit and set the sky colours and the light
 // Smooth phases: day -> sunset -> night, the weights change with smoothstep, so nothing jumps.
 function updateSky(dt) {
     // Slow speed while the sun is up, fast while it is down, blended smoothly near the horizon
