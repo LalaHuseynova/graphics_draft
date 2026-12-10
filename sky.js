@@ -2,11 +2,9 @@
     CSCI 2408 Computer Graphics Fall 2026
     (c)2026 by Lala Huseynova, Khavar Jabbarli, Gunel Zeynalzada, Fikrat Rustamli (team C2) 
     Submitted in partial fulfillment of the requirements of the course.
+    Claude and GPT helped for code completion and some part of logic, while team also contributed to the structure.
 */
 "use strict";
-
-
-
 
 // Shader uniform locations for the sky and the stars
 var uSunDir;
@@ -196,9 +194,7 @@ function updateSky(dt) {
     } else {
         lightPosition = vec4(-sunPosition[0], -sunPosition[1], -sunPosition[2], 1.0);
     }
-    lightDiffuse = vec4(sunLight * sunColor[0] + moonLight * MOON_LIGHT[0],
-                        sunLight * sunColor[1] + moonLight * MOON_LIGHT[1],
-                        sunLight * sunColor[2] + moonLight * MOON_LIGHT[2], 1.0);
+    lightDiffuse = vec4(sunLight * sunColor[0] + moonLight * MOON_LIGHT[0],sunLight * sunColor[1] + moonLight * MOON_LIGHT[1], sunLight * sunColor[2] + moonLight * MOON_LIGHT[2], 1.0);
     var specular = sunLight + moonLight * MOON_SPECULAR;
     lightSpecular = vec4(specular, specular, specular, 1.0);
 }
