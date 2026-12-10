@@ -2,178 +2,141 @@
     CSCI 2408 Computer Graphics Fall 2026
     (c)2026 by Lala Huseynova, Khavar Jabbarli, Gunel Zeynalzada, Fikrat Rustamli (team C2)
     Submitted in partial fulfillment of the requirements of the course.
+    Claude and GPT helped for code completion and some part of logic, while team also contributed to the structure.
 */
 
 "use strict";
 
+// Player class inherits from the Sphere class
 class Player extends Sphere {
     totalVolume;
     velocity;
     orientation;
-    
-    // Balls stuck to the katamari
+
+    // store the balls attached to the player
     attachments;
 
     constructor(position, radius) {
         super(position, radius);
 
+        // calculate the initial volume of the player
         this.totalVolume = 4.0 / 3.0 * Math.PI * Math.pow(radius, 3);
 
+        // At the beginning the player is not moving or rotated
         this.velocity = vec3(0.0, 0.0, 0.0);
-        this.orientation = mat4();//at start not turned
+        this.orientation = mat4();
         this.attachments = [];
-        // Use a white material so the red satin texture keeps its color.
+
+        // Use white material to keep the original texture colour
         this.materialAmbient = vec4(1.0, 1.0, 1.0, 1.0);
         this.materialDiffuse = this.materialAmbient;
         this.materialSpecular = vec4(1.0, 1.0, 1.0, 1.0);
         this.shininess = 60.0;
-        this.texture = textures[PLAYER_TEXTURE];//red
+
+        // Use the red satin texture for the player
+        this.texture = textures[PLAYER_TEXTURE];
     }
 
-    // dt is the time step in seconds, direction is where the keys push it (can be zero)
+    // Update player movement and rotation,  dt is the time between frames
     update(dt, direction) {
-        // We check the length first, because normalize() of a zero vector gives NaN
+
+        // Increase velocity in the direction of movement
+        // check the length because we cannot normalize a zero vector
         if (length(direction) > 0.0) {
             this.velocity = add(this.velocity, scale(ACCELERATION * dt, normalize(direction)));
         }
 
-        // exp() gives the same result for any frame rate
+        // Slow down the player using friction and dt
         this.velocity = scale(Math.exp(-FRICTION * dt), this.velocity);
 
+        // Stop the player if the speed is small and no key is pressed
         if (length(this.velocity) < STOP_SPEED && length(direction) == 0.0) {
             this.velocity = vec3(0.0, 0.0, 0.0);
         }
 
+        // limit the maximum speed of the player
         if (length(this.velocity) > MAX_SPEED) {
             this.velocity = scale(MAX_SPEED / length(this.velocity), this.velocity);
         }
 
+        // Update position based on velocity and time
         this.position = add(this.position, scale(dt, this.velocity));
 
+        // Calculate the distance travelled
         var distance = length(this.velocity) * dt;
+
+        // Rotate the player only when it is moving
         if (distance > 0.0) {
+
+
+            // Find the rotation axis using the up vector and velocity
             var axis = cross(vec3(0.0, 1.0, 0.0), this.velocity);
+
+            // Calculate the rotation angle in degrees
             var angle = distance / this.effectiveRadius() * 180.0 / Math.PI;
-            // Multiply on the left because the axis is in world coordinates
+
+            // Multiply from the left because the axis is in world coordinates
             this.orientation = mult(rotate(angle, axis), this.orientation);
-        }                
+        }
     }
 
+    // Scale, rotate and move the player to its position
     getModelMatrix() {
         return mult(translate(this.position), mult(this.orientation, scalem(this.radius, this.radius, this.radius)));
-    }  
+    }
 
-    // stick ball s to the katamari
-    //  offset is saved in the katamari's own frame, so the ball turns with it
+    // Attach a new ball to the player
     attach(s) {
-        // For a rotation matrix the transpose is the inverse
+        // For rotation matrices, transpose gives the inverse
         var inverse = transpose(this.orientation);
-        // w = 0 because it is a direction, not a point
+
+        // find the ball's offset relative to the player
+        // use w = 0 because it is a direction, not a position
         var offset = mult(inverse, vec4(subtract(s.position, this.position), 0.0));
+
+        // save the attached ball with its local offset and rotation
         this.attachments.push({
             sphere: s,
             localOffset: vec3(offset[0], offset[1], offset[2]),
-            // So the texture of the ball does not jump when it sticks
+
+            // keep the texture from suddenly rotating when the ball attaches
             localRotation: inverse
         });
-        // The katamari grows by the volume of the new ball
+
+        // add the volume of the new ball to the total volume
         this.totalVolume += 4.0 / 3.0 * Math.PI * Math.pow(s.radius, 3);
     }
 
-    // world position of a stuck ball
+    // calculate the world position of an attached ball
     getAttachmentPosition(att) {
-        // Turn the offset with the katamari, then add the katamari position
+        // rotate the offset based on the player's rotation
         var offset = mult(this.orientation, vec4(att.localOffset, 0.0));
+
+        // Add the player's position to the rotated offset
         return add(this.position, vec3(offset[0], offset[1], offset[2]));
     }
 
-    // Model matrix of a stuck ball: it turns around the katamari centre
+    // caluclate the model matrix of an attached ball
     getAttachmentModelMatrix(att) {
         var r = att.sphere.radius;
+
+        // Make the attached ball move and rotate with the player
         return mult(translate(this.position), mult(this.orientation, mult(translate(att.localOffset), mult(att.localRotation, scalem(r, r, r)))));
     }
 
-    // The core and all stuck balls as position, radius in world coordinates
+    // Get the position and radius of the main ball and attached balls
     getParts() {
         var parts = [{ position: this.position, radius: this.radius }];
+
+        // Add the position and radius of each attached ball
         for (var k = 0; k < this.attachments.length; k++) {
             parts.push({ position: this.getAttachmentPosition(this.attachments[k]), radius: this.attachments[k].sphere.radius });
         }
+
         return parts;
     }
 
-    // Bounce off a big ball s that touches part
-    bounceOff(part, s) {
-        // Direction from the big ball to our part
-        var n = subtract(part.position, s.position);
-        //  katamari stays on the ground
-        n[1] = 0.0;
-        
-        if (length(n) == 0.0) {
-            return;
-        }
-        n = normalize(n);
-        // Speed towards the big ball
-        var vn = dot(this.velocity, n);
-        // Only bounce if we move into the ball
-        if (vn < 0.0) {
-            this.velocity = subtract(this.velocity, scale((1.0 + RESTITUTION) * vn, n));
-        }
-        // Push the katamari out so the balls do not overlap
-        var overlap = s.radius + part.radius - length(subtract(part.position, s.position));
-        this.position = add(this.position, scale(overlap + 0.01, n));
-    }
-
-    // kept the lowest ball on the grass so the katamari goes up and down when it rolls
-    settleOnGround(dt) {
-        var parts = this.getParts();
-        // Find the lowest point of the katamari
-        var lowest = parts[0].position[1] - parts[0].radius;
-        for (var k = 1; k < parts.length; k++) {
-            lowest = Math.min(lowest, parts[k].position[1] - parts[k].radius);
-        }
-        if (lowest < 0.0) {
-            // A ball is under the grass, so lift the katamari up
-            this.position[1] -= lowest;
-        } else {
-            // In the air: come down only part of the way each frame, so it is smooth
-            this.position[1] -= lowest * Math.min(1.0, SETTLE_SPEED * dt);
-        }
-    }
-
-    boundingRadius() {
-        var result = this.radius;
-        for (var k = 0; k < this.attachments.length; k++) {
-            var att = this.attachments[k];
-            result = Math.max(result, length(att.localOffset) + att.sphere.radius);
-        }
-        return result;
-    }
-
-    // bounce off the inside of the sky sphere (its centre is at the origin)
-    bounceOffSky() {
-        // How far from the centre the katamari reaches
-        var reach = length(this.position) + this.boundingRadius();
-        // Flat direction back to the centre
-        var n = vec3(-this.position[0], 0.0, -this.position[2]);
-
-        // Only if we touch the sky, and n is not zero 
-        if (reach > SKY_RADIUS && length(n) > 0.0) {
-            n = normalize(n);
-
-            // Speed towards the sky
-            var vn = dot(this.velocity, n);
-            
-            // Only bounce if we move into the sky, same formula as bounceOff
-            if (vn < 0.0) {
-                this.velocity = subtract(this.velocity, scale((1.0 + RESTITUTION) * vn, n));
-            }
-            // Push the katamari back inside
-            this.position = add(this.position, scale(reach - SKY_RADIUS, n));
-        }
-    }
-
-    // Radius of a ball with the same volume as the whole katamari.
+    // Calculate the radius of a sphere with the same total volume
     effectiveRadius() {
         return Math.cbrt(3.0 * this.totalVolume / (4.0 * Math.PI));
     }
