@@ -2,6 +2,7 @@
     CSCI 2408 Computer Graphics Fall 2025
     (c)2026 by Lala Huseynova, Khavar Jabbarli, Gunel Zeynalzada, Fikrat Rustamli (team C2) 
     Submitted in partial fulfillment of the requirements of the course.
+    Claude and GPT helped for code completion and some part of logic, while team also contributed to the structure.
 */
 "use strict";
 
