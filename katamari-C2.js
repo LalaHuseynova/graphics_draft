@@ -308,8 +308,7 @@ function update(dt) {
     updateSky(dt);
 }
 
-// smoothstep() like in GLSL: 0 below e0, 1 above e1, a smooth S-curve between.
-// It also works with e0 > e1, then it goes from 1 down to 0.
+// Smooth transition between 0 and 1, also works with reversed edges
 function smoothstep(e0, e1, x) {
     var t = Math.min(Math.max((x - e0) / (e1 - e0), 0.0), 1.0);
     return t * t * (3.0 - 2.0 * t);
