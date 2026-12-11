@@ -443,9 +443,9 @@ function smoothstep(e0, e1, x) {
 // The clouds are made with value noise added in several layers (fractal Brownian motion).
 // Idea: K. Perlin, "An Image Synthesizer", SIGGRAPH 1985, and
 // P. Gonzalez Vivo and J. Lowe, "The Book of Shaders", chapters 11 and 13 (thebookofshaders.com).
+// Hash constants from xxHash32 (Y. Collet)
 
-// Random number from 0 to 1 for the grid point (ix, iz), always the same for the same point.
-// The first two multipliers are large primes from the xxHash32 hash function (Y. Collet).
+// Same grid coordinates always give the same random value
 function hash2(ix, iz) {
     var h = (Math.imul(ix, 374761393) + Math.imul(iz, 668265263)) | 0;
     h = Math.imul(h ^ (h >>> 13), 1274126177);
@@ -453,13 +453,12 @@ function hash2(ix, iz) {
     return (h >>> 0) / 4294967295;
 }
 
-// Value noise: random numbers on a grid, blended smoothly between the grid points
+// Smooth interpolation between four grid points
 function valueNoise(x, z) {
     var ix = Math.floor(x);
     var iz = Math.floor(z);
     var fx = x - ix;
     var fz = z - iz;
-    // smooth blend weights, so the grid is not visible
     var ux = fx * fx * (3.0 - 2.0 * fx);
     var uz = fz * fz * (3.0 - 2.0 * fz);
     var a = hash2(ix, iz);
@@ -469,9 +468,8 @@ function valueNoise(x, z) {
     return (a + (b - a) * ux) * (1.0 - uz) + (c + (d - c) * ux) * uz;
 }
 
-// Several noise layers, each one twice as small and half as strong as the one before.
-// footprint is how much of the cloud layer one texture pixel covers: layers smaller than
-// a pixel are replaced by their average 0.5, otherwise they would flicker (aliasing).
+// Combine noise layers to add smaller cloud details.
+// Reduce details smaller than a pixel to avoid flickering.
 function cloudNoise(x, z, footprint) {
     var sum = 0.0;
     var amplitude = 0.5;
@@ -489,11 +487,9 @@ function cloudNoise(x, z, footprint) {
     return sum / total;
 }
 
-// Make the cloud texture for the sky half-sphere.
-// Each pixel is a direction in the sky, with the same mapping as Mesh.makeSkySphere().
-// The clouds lie on a flat layer above the scene: we follow the direction up to that layer,
-// so clouds near the horizon are further away and look smaller, like real clouds.
-// Red = how much cloud (0..1), green = how thick the cloud is (for darker cloud bottoms).
+// Uses the same mapping as Mesh.makeSkySphere().
+// Flat cloud layer makes distant clouds look smaller.
+// Red = density, green = thickness for cloud shading.
 function makeCloudTexture() {
     var data = new Uint8Array(4 * CLOUD_TEX_WIDTH * CLOUD_TEX_HEIGHT);
     // angle of one pixel row, from the top (0) down to the horizon (90 degrees)
@@ -503,16 +499,13 @@ function makeCloudTexture() {
         var theta = (row + 0.5) * rowAngle;
         var up = Math.cos(theta);
         var out = Math.sin(theta);
-        // distance along the direction to the cloud layer at height 1 (limited at the horizon)
+        // limit distance near the horizon, cloud layer at height 1
         var t = 1.0 / Math.max(up, 0.05);
-        // near the horizon one pixel covers a big part of the layer
         var footprint = CLOUD_SCALE * rowAngle * t * t;
-        // no clouds right at the horizon, the haze is there
         var horizonFade = smoothstep(0.03, 0.25, up);
 
         for (var col = 0; col < CLOUD_TEX_WIDTH; col++) {
             var phi = (col + 0.5) * 2.0 * Math.PI / CLOUD_TEX_WIDTH;
-            // point on the cloud layer
             var x = out * Math.cos(phi) * t * CLOUD_SCALE;
             var z = out * Math.sin(phi) * t * CLOUD_SCALE;
             var n = cloudNoise(x, z, footprint);
@@ -532,17 +525,13 @@ function makeCloudTexture() {
     gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, CLOUD_TEX_WIDTH, CLOUD_TEX_HEIGHT, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
     gl.generateMipmap(gl.TEXTURE_2D);
-    // smooth both inside a mipmap level and between levels
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    // around the sky the texture wraps (default REPEAT), from top to horizon it must not
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     return texture;
 }
 
-// Check the katamari and every stuck ball against every free ball
 function checkCollisions() {
-    var parts = player.getParts();
-    // Go backwards, so splice() does not skip the next ball
+    var parts = player.getParts(); // may be moved to the outer loop inside
     for (var i = spheres.length - 1; i >= 0; i--) {
         var s = spheres[i];
         for (var k = 0; k < parts.length; k++) {
