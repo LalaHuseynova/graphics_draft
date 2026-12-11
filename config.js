@@ -5,7 +5,7 @@ const SPHERE_STACKS = 24; // bands from top to bottom
 const SPHERE_SLICES = 48; // division around y-axis
 
 // Size of the scene in metres, the sky later will have the same radius
-const SKY_RADIUS = 60.0;
+const SKY_RADIUS = 200.0;
 
 // Parameters for the sun's orbit and color change
 const SUN_SPEED = 2.0 * Math.PI / 60.0;
@@ -29,15 +29,20 @@ const CLOUD_SOFTNESS = 0.1;
 // Half size of the ground plane, same as the sky so the ground reaches it
 const PLANE_HALF_SIZE = SKY_RADIUS;
 
-// Empty space between the balls and the sky
-const PLAY_MARGIN = 2.0;
+// Empty space in metres between the balls and the sky
+// A big katamari bounces off the sky early, so balls closer than this could not be reached
+const PLAY_MARGIN = 15.0;
 
 // Number of balls at the start
-const SPHERE_COUNT = 40;
+const SPHERE_COUNT = 150;
 
-// Smallest and largest radius of the balls in metres
-const SPHERE_MIN_RADIUS = 0.3;
-const SPHERE_MAX_RADIUS = 3.0;
+// Smallest and largest radius in metres for small, medium and big balls
+// Each size gets the same number of balls
+const SPHERE_SIZES = [
+    [0.5, 1.0],
+    [1.0, 2.0],
+    [2.0, 4.0]
+];
 
 // Radius of the player ball at the start
 const PLAYER_RADIUS = 1.0;
@@ -63,7 +68,7 @@ const PLAYER_TEXTURE = 1;
 const FIRST_BALL_TEXTURE = 2;
 
 // Grass texture repeats
-const PLANE_TILES = 12;
+const PLANE_TILES = 40;
 
 // Stop trying after this many random positions
 const MAX_ATTEMPTS = 10000;

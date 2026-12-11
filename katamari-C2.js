@@ -430,7 +430,9 @@ function placeSpheres() {
     var attempts = 0;
     while (spheres.length < SPHERE_COUNT && attempts < MAX_ATTEMPTS) {
         attempts++;
-        var r = SPHERE_MIN_RADIUS + Math.random() * (SPHERE_MAX_RADIUS - SPHERE_MIN_RADIUS);
+        // Take turns: small, medium, big, so there is the same number of each size
+        var size = SPHERE_SIZES[spheres.length % SPHERE_SIZES.length];
+        var r = size[0] + Math.random() * (size[1] - size[0]);
         var angle = Math.random() * 2.0 * Math.PI;
         // sqrt() spreads the balls evenly, without it most of them end up near the centre
         var dist = Math.sqrt(Math.random()) * (SKY_RADIUS - PLAY_MARGIN - r);
