@@ -47,7 +47,6 @@ const START_GAP = 3.0;
 
 const TEXTURE_FILES = [
     "textures/nat-grass.bmp",
-    "textures/nat-cloudsky.bmp",
     "textures/art-satin-red.bmp",
     "textures/nat-water.bmp",
     "textures/nat-marble.bmp",
@@ -56,13 +55,12 @@ const TEXTURE_FILES = [
     "textures/art-circuit.bmp"
 ];
 
-// Index of each texture in TEXTURE_FILES
+// Texture indices (cloud texture is generated separately)
 const GRASS_TEXTURE = 0;
-const SKY_TEXTURE = 1;
-const PLAYER_TEXTURE = 2;
+const PLAYER_TEXTURE = 1;
 
 // The balls pick a random texture from this index to the end
-const FIRST_BALL_TEXTURE = 3;
+const FIRST_BALL_TEXTURE = 2;
 
 // Grass texture repeats
 const PLANE_TILES = 12;
