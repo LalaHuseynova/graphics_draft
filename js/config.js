@@ -34,7 +34,7 @@ const PLANE_HALF_SIZE = SKY_RADIUS;
 const PLAY_MARGIN = 15.0;
 
 // Number of small, medium and big balls at the start
-const SPHERE_COUNTS = [20, 60, 50];
+const SPHERE_COUNTS = [30, 60, 60];
 
 // Number of all balls at the start
 const SPHERE_COUNT = SPHERE_COUNTS[0] + SPHERE_COUNTS[1] + SPHERE_COUNTS[2];
