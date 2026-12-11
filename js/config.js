@@ -56,11 +56,11 @@ const START_GAP = 3.0;
 const TEXTURE_FILES = [
     "textures/nat-grass.bmp",
     "textures/art-satin-red.bmp",
-    "textures/nat-water.bmp",
-    "textures/nat-marble.bmp",
-    "textures/4-black-dots.bmp",
-    "textures/nat-cowspots.bmp",
-    "textures/art-circuit.bmp"
+    "textures_generated/pic_1.jpeg",
+    "textures_generated/pic_2.jpeg",
+    "textures_generated/pic_3.jpeg",
+    "textures_generated/pic_4.jpeg",
+    "textures/nat-cowspots.bmp"
 ];
 
 // Texture indices (cloud texture is generated separately)
