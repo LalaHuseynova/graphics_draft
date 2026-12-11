@@ -2,14 +2,17 @@
     CSCI 2408 Computer Graphics Fall 2026
     (c)2026 by Lala Huseynova, Khavar Jabbarli, Gunel Zeynalzada, Fikrat Rustamli (team C2)
     Submitted in partial fulfillment of the requirements of the course.
+    Claude and GPT helped for code completion and some part of logic, while team also contributed to the structure.
 */
 
 "use strict";
 
-// Third-person view from behind and above, with the ball below screen centre.
+// camera follows the player from behind and above
 class Camera {
-
-    yaw; // rotation around Y in degrees. At 0, forward is -Z
+    
+    // camere rotation around Y axis in degrees
+    // at 0 degrees, camera looks towards -Z
+    yaw;
     heightFactor;
     distanceFactor;
     aheadFactor;
@@ -21,35 +24,45 @@ class Camera {
         this.aheadFactor = CAMERA_AHEAD;
     }
 
-    // Forward direction on the XZ plane.
+    // forward direction based on camera rotation
     getForward() {
         var angle = radians(this.yaw);
         // yaw starts at -Z, so the angle from +X is yaw - 90°.
         // x = cos(yaw - 90°) = sin(yaw)
         // z = sin(yaw - 90°) = -cos(yaw)
+
+        // y is 0 because movement is on the XZ plane
         return vec3(Math.sin(angle), 0.0, -Math.cos(angle));
     }
 
-    // Used for the A and D keys, and right is 90 degrees clockwise from 'forward'
+    // used for the A and D keys, and right is 90 degrees clockwise from 'forward'
     getRight() {
         var angle = radians(this.yaw);
         return vec3(Math.cos(angle), 0.0, Math.sin(angle));
     }
 
-    // As the ball grows, move the camera back so the ball looks the same size.
+    // calculate the camera position depending on the player size
     getViewMatrix(target, radius) {
         var forward = this.getForward();
 
+        // move the camera behind the player
         var back = scale(-this.distanceFactor * radius, forward);
-        // Raise the camera as the ball grows. For lookAt, Y is always up.
-        var up = vec3(0.0, this.heightFactor * radius, 0.0); //we use it for eye so we don't write (0,1,0)
+
+        // move the camera higher as the player grows
+        var up = vec3(0.0, this.heightFactor * radius, 0.0); 
+
+        // calcualte where the camera is located
         var eye = add(target, add(back, up));
+
+         // camera looks a little ahead of the player
         var at = add(target, scale(this.aheadFactor * radius, forward));
 
-        if (length(eye) > CAMERA_MAX_FRACTION * SKY_RADIUS) {//if goes beyond limits,pull it back
+        // if  camera goes tooo far move it back inside the sky
+        if (length(eye) > CAMERA_MAX_FRACTION * SKY_RADIUS) {
             eye = scale(CAMERA_MAX_FRACTION * SKY_RADIUS / length(eye), eye);
         }
 
+        // y axis is the up direction of the camera
         return lookAt(eye, at, vec3(0.0, 1.0, 0.0));
     }
 }
