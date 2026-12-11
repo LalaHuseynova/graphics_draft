@@ -34,7 +34,7 @@ const PLANE_HALF_SIZE = SKY_RADIUS;
 const PLAY_MARGIN = 15.0;
 
 // Number of small, medium and big balls at the start
-const SPHERE_COUNTS = [25, 60, 50];
+const SPHERE_COUNTS = [20, 60, 50];
 
 // Number of all balls at the start
 const SPHERE_COUNT = SPHERE_COUNTS[0] + SPHERE_COUNTS[1] + SPHERE_COUNTS[2];
@@ -111,13 +111,13 @@ const CAMERA_HEIGHT_MIN = 1.5;
 const CAMERA_HEIGHT_MAX = 8.0;
 
 // How fast the ball speeds up while a key is held, in m/s^2
-const ACCELERATION = 20.0;
+const ACCELERATION = 40.0;
 
 // Friction, in 1/s, the speed gets smaller by exp(-FRICTION * dt) every frame
 const FRICTION = 1.5;
 
 // Top speed of the ball in m/s
-const MAX_SPEED = 10.0;
+const MAX_SPEED = 20.0;
 
 // Below this speed (m/s) and with no key pressed, the ball stops
 const STOP_SPEED = 0.05;
