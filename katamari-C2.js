@@ -412,7 +412,7 @@ function checkCollisions() {
         for (var k = 0; k < parts.length; k++) {
             if (s.intersects(parts[k].position, parts[k].radius)) {
                 if (s.radius < ATTACH_RATIO * player.effectiveRadius()) {
-                    player.attach(s);
+                    player.attach(s, k);
                     spheres.splice(i, 1);
                 } else {
                     player.bounceOff(parts[k], s);

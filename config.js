@@ -121,6 +121,8 @@ const ATTACH_RATIO = 1.0;
 
 // How much speed is kept after bouncing off a big ball: 0 = no bounce, 1 = full bounce
 const RESTITUTION = 0.6;
+// The red core grows to this part of the katamari radius, the stuck balls cover the rest
+const CORE_GROW = 0.8;
 
 // Sun movement during the day and night
 // Day takes about 40 seconds and night takes about 20 seconds

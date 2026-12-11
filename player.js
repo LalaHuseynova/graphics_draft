@@ -86,7 +86,8 @@ class Player extends Sphere {
     }
 
     // Attach a new ball to the player
-    attach(s) {
+    // part = 0 for the core, otherwise the index of the attached ball + 1
+    attach(s, part) {
         // For rotation matrices, transpose gives the inverse
         var inverse = transpose(this.orientation);
 
@@ -99,12 +100,33 @@ class Player extends Sphere {
             sphere: s,
             localOffset: vec3(offset[0], offset[1], offset[2]),
 
+            // what the ball is stuck to: -1 is the core, otherwise the index of another stuck ball
+            parent: part - 1,
+
             // keep the texture from suddenly rotating when the ball attaches
             localRotation: inverse
         });
 
         // add the volume of the new ball to the total volume
         this.totalVolume += 4.0 / 3.0 * Math.PI * Math.pow(s.radius, 3);
+
+        // The core grows to CORE_GROW of the katamari radius, but it never gets smaller
+        var oldRadius = this.radius;
+        this.radius = Math.max(this.radius, CORE_GROW * this.effectiveRadius());
+
+        // Move attached balls as the core grows so they stay connected.
+        // Balls attached to other balls move with their parent.
+        var grow = this.radius - oldRadius;
+        var moves = [];
+        for (var k = 0; k < this.attachments.length; k++) {
+            var att = this.attachments[k];
+            if (att.parent < 0) {
+                moves.push(scale(grow / length(att.localOffset), att.localOffset));
+            } else {
+                moves.push(moves[att.parent]);
+            }
+            att.localOffset = add(att.localOffset, moves[k]);
+        }
     }
 
     // calculate the world position of an attached ball
