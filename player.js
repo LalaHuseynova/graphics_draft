@@ -95,10 +95,27 @@ class Player extends Sphere {
         // use w = 0 because it is a direction, not a position
         var offset = mult(inverse, vec4(subtract(s.position, this.position), 0.0));
 
+        var localOffset = vec3(offset[0], offset[1], offset[2]);
+
+        // centre and radius of what the ball sticks to: the core or another stuck ball
+        var centre = vec3(0.0, 0.0, 0.0);
+        var partRadius = this.radius;
+        if (part > 0) {
+            centre = this.attachments[part - 1].localOffset;
+            partRadius = this.attachments[part - 1].sphere.radius;
+        }
+
+        // pull the ball in so it sinks a little, instead of only touching the surface
+        var toBall = subtract(localOffset, centre);
+        var stickDistance = (partRadius + s.radius) - STICK_DEPTH * Math.min(partRadius, s.radius);
+        if (length(toBall) > stickDistance) {
+            localOffset = add(centre, scale(stickDistance / length(toBall), toBall));
+        }
+
         // save the attached ball with its local offset and rotation
         this.attachments.push({
             sphere: s,
-            localOffset: vec3(offset[0], offset[1], offset[2]),
+            localOffset: localOffset,
 
             // what the ball is stuck to: -1 is the core, otherwise the index of another stuck ball
             parent: part - 1,

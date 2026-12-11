@@ -33,11 +33,14 @@ const PLANE_HALF_SIZE = SKY_RADIUS;
 // A big katamari bounces off the sky early, so balls closer than this could not be reached
 const PLAY_MARGIN = 15.0;
 
-// Number of balls at the start
-const SPHERE_COUNT = 150;
+// Number of small, medium and big balls at the start
+const SPHERE_COUNTS = [25, 60, 50];
+
+// Number of all balls at the start
+const SPHERE_COUNT = SPHERE_COUNTS[0] + SPHERE_COUNTS[1] + SPHERE_COUNTS[2];
 
 // Smallest and largest radius in metres for small, medium and big balls
-// Each size gets the same number of balls
+// SPHERE_COUNTS says how many balls each size gets
 const SPHERE_SIZES = [
     [0.5, 1.0],
     [1.0, 2.0],
@@ -128,6 +131,9 @@ const ATTACH_RATIO = 1.0;
 const RESTITUTION = 0.6;
 // The red core grows to this part of the katamari radius, the stuck balls cover the rest
 const CORE_GROW = 0.8;
+
+// How deep a ball sinks in when it sticks, as a part of the smaller ball's radius: 0 = only touching
+const STICK_DEPTH = 1.0;
 
 // Sun movement during the day and night
 // Day takes about 40 seconds and night takes about 20 seconds

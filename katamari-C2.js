@@ -430,8 +430,13 @@ function placeSpheres() {
     var attempts = 0;
     while (spheres.length < SPHERE_COUNT && attempts < MAX_ATTEMPTS) {
         attempts++;
-        // Take turns: small, medium, big, so there is the same number of each size
-        var size = SPHERE_SIZES[spheres.length % SPHERE_SIZES.length];
+        // Place all small balls first, then the medium ones, then the big ones
+        var size = SPHERE_SIZES[2];
+        if (spheres.length < SPHERE_COUNTS[0]) {
+            size = SPHERE_SIZES[0];
+        } else if (spheres.length < SPHERE_COUNTS[0] + SPHERE_COUNTS[1]) {
+            size = SPHERE_SIZES[1];
+        }
         var r = size[0] + Math.random() * (size[1] - size[0]);
         var angle = Math.random() * 2.0 * Math.PI;
         // sqrt() spreads the balls evenly, without it most of them end up near the centre
