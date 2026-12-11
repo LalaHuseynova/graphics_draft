@@ -6,7 +6,7 @@
 */
 "use strict";
 
-// Shader uniform locations for the sky and the stars
+// Uniform locations for the sky and stars
 var uSunDir;
 var uZenithColor;
 var uHorizonColor;
@@ -20,17 +20,18 @@ var uPointSize;
 var uDrawStars;
 var uStarAmount;
 
-// Sky sphere, its mesh (the upper half of a sphere) and its cloud texture made in code
+// Sky sphere and its mesh
 var skySphere;
 var skyMesh;
 
-// Stars as points on the sky, they show at night
+// Star mesh and cloud texture
 var starMesh;
 var cloudTexture;
 
-var sunAngle = 0.3;//0=sunrise, PI/2 = noon, PI = sunset
+// 0 = sunrise, PI/2 = noon, PI = sunset
+var sunAngle = 0.3;
 
-// Sky for the current time of day, set in updateSky() and sent to the shader in drawSky()
+// Sky colours and values for the current time
 var sunDirection = vec3(0.0, 1.0, 0.0);
 var zenithColor = vec3(0.0, 0.0, 0.0);
 var horizonColor = vec3(0.0, 0.0, 0.0);
@@ -40,70 +41,7 @@ var sunDiscColor = vec3(0.0, 0.0, 0.0);
 var moonDiscColor = vec3(0.0, 0.0, 0.0);
 var starAmount = 0.0;
 
-// parameters for the sun's 60-second orbit and color change.
-// The sun moves slower by day and faster at night, so the day is longer and the night shorter.
-// Half an orbit above the horizon takes about 40 s and below it about 20 s: one day is still about 60 s.
-// That gives about 25 s of full daylight, 10 s for each sunrise and sunset, and 15 s of full night.
-const DAY_SUN_SPEED = Math.PI / 40.0;
-const NIGHT_SUN_SPEED = Math.PI / 20.0;
-
-// Around the horizon the speed changes smoothly between these sun heights, so it does not jump
-const SUN_SPEED_BLEND = 0.2;
-const SUN_DISTANCE = 0.8 * SKY_RADIUS;
-const SUN_TILT = 15.0;
-const SUN_COLOR_LOW = vec4(1.0, 0.55, 0.25, 1.0);
-const SUN_COLOR_HIGH = vec4(1.0, 1.0, 0.95, 1.0);
-
-// ---- Sky colours. Each one has a day, a sunset and a night value, updateSky() blends them.
-// Sky straight up: deep blue by day, a deeper blue at sunset (not purple), almost black at night
-const ZENITH_DAY = vec3(0.13, 0.33, 0.72);
-const ZENITH_SUNSET = vec3(0.12, 0.24, 0.52);
-const ZENITH_NIGHT = vec3(0.01, 0.02, 0.06);
-
-// Sky at the horizon: lighter and hazier than the top.
-// At sunset a warm pale grey, the orange and pink come only from the glow around the sun.
-const HORIZON_DAY = vec3(0.62, 0.76, 0.90);
-const HORIZON_SUNSET = vec3(0.70, 0.68, 0.68);
-const HORIZON_NIGHT = vec3(0.05, 0.07, 0.14);
-
-// Clouds: white by day, warm grey at sunset (near the sun the glow colours them), dark grey at night
-const CLOUD_DAY = vec3(0.97, 0.97, 1.0);
-const CLOUD_SUNSET = vec3(0.56, 0.52, 0.53);
-const CLOUD_NIGHT = vec3(0.07, 0.08, 0.12);
-
-// Sunset glow around the sun: orange close to it, pink further away
-const GLOW_INNER = vec3(1.0, 0.55, 0.2);
-const GLOW_OUTER = vec3(0.92, 0.42, 0.52);
-
-// Ambient light on the ground and balls, it follows the sky colour
-const AMBIENT_DAY = vec3(0.25, 0.26, 0.29);
-const AMBIENT_SUNSET = vec3(0.22, 0.19, 0.20);
-const AMBIENT_NIGHT = vec3(0.10, 0.11, 0.17);
-
-// Sun height, as sin(sunAngle), where it is fully day.
-// With the 60 s day, sunrise and sunset each take about 10 s (6 s above and 4 s below the horizon).
-const DAY_HEIGHT = 0.6;
-// Sun depth below the horizon, as -sin(sunAngle), where it is fully night
-const NIGHT_DEPTH = 0.4;
-// The sun (or moon) light fades in from the horizon up to this height, so there is no jump
-const LIGHT_FADE = 0.3;
-
-// Moonlight: the moon is opposite the sun, its weak blue light keeps the night playable
-const MOON_LIGHT = vec3(0.28, 0.32, 0.48);
-const MOON_SPECULAR = 0.3;
-// Colour of the moon disc, and the height where it is fully visible
-const MOON_DISC = vec3(0.85, 0.88, 0.95);
-const MOON_RISE = 0.1;
-
-// Number of stars in the half sky
-const STAR_COUNT = 1500;
-// Size of an average star in pixels
-const STAR_SIZE = 5.0;
-// Stars are a little inside the sky sphere, so they are drawn in front of it
-const STAR_DISTANCE = 0.995;
-
-// Get the sky uniforms, build the sky and star meshes and set the sky for the start time.
-// Called once from init(), after the shaders are loaded.
+// Initialize the sky, stars and shader uniforms
 function initSky() {
     uSunDir = gl.getUniformLocation(program, "uSunDir");
     uZenithColor = gl.getUniformLocation(program, "uZenithColor");
@@ -118,13 +56,13 @@ function initSky() {
     uDrawStars = gl.getUniformLocation(program, "uDrawStars");
     uStarAmount = gl.getUniformLocation(program, "uStarAmount");
 
-    // These never change, so we send them once
+    // Send the initial uniform values
     gl.uniform3fv(uGlowInner, flatten(GLOW_INNER));
     gl.uniform3fv(uGlowOuter, flatten(GLOW_OUTER));
     gl.uniform1f(uPointSize, STAR_SIZE);
     gl.uniform1f(uDrawStars, 0.0);
 
-    // Make the sharp cloud texture for the sky
+    // Generate the cloud texture
     cloudTexture = makeCloudTexture();
 
     skyMesh = new Mesh();
@@ -135,34 +73,33 @@ function initSky() {
     starMesh.makeStars(STAR_COUNT);
     starMesh.loadToGPU();
 
-    // Create the sky sphere
+    // Create the sky sphere and assign its texture
     skySphere = new Sphere(vec3(0.0, 0.0, 0.0), SKY_RADIUS);
     skySphere.texture = cloudTexture;
 
-    // Sky colours and light for the start time
+    // Set the initial sky colours and lighting
     updateSky(0.0);
 }
 
-// Blend the day, sunset and night value of a colour with their weights (they add up to 1)
+// Blend the three colours using weights that add up to 1
 function blendSky(dayColor, sunsetColor, nightColor, day, sunset, night) {
     return add(add(scale(day, dayColor), scale(sunset, sunsetColor)), scale(night, nightColor));
 }
 
-// Move the sun on its orbit and set the sky colours and the light
-// Smooth phases: day -> sunset -> night, the weights change with smoothstep, so nothing jumps.
+// Update sun movement, sky colours and lighting
 function updateSky(dt) {
-    // Slow speed while the sun is up, fast while it is down, blended smoothly near the horizon
+    // Move the sun slower during the day and faster at night
     var up = smoothstep(-SUN_SPEED_BLEND, SUN_SPEED_BLEND, Math.sin(sunAngle));
     var speed = NIGHT_SUN_SPEED + (DAY_SUN_SPEED - NIGHT_SUN_SPEED) * up;
     sunAngle += speed * dt;
 
-    // Sun height: 1 at noon, 0 at the horizon, negative at night
+    // Calculate sun height and position
     var height = Math.sin(sunAngle);
     var sunPosition = vec3(SUN_DISTANCE * Math.cos(sunAngle), SUN_DISTANCE * height, SUN_TILT);
-    // normalize() in MV.js changes the vector it gets, so we give it a copy
+    // Normalize a copy to keep the original sun position unchanged
     sunDirection = normalize(vec3(sunPosition[0], sunPosition[1], sunPosition[2]));
 
-    // Weights of the three phases, at every moment they add up to 1
+    // Calculate day, sunset and night weights
     var day = smoothstep(0.0, DAY_HEIGHT, height);
     var night = smoothstep(0.0, -NIGHT_DEPTH, height);
     sunsetAmount = (1.0 - day) * (1.0 - night);
@@ -171,22 +108,22 @@ function updateSky(dt) {
     horizonColor = blendSky(HORIZON_DAY, HORIZON_SUNSET, HORIZON_NIGHT, day, sunsetAmount, night);
     cloudColor = blendSky(CLOUD_DAY, CLOUD_SUNSET, CLOUD_NIGHT, day, sunsetAmount, night);
 
-    // The ground and balls get ambient light in the colour of the sky
+    // Change ambient light based on the time of day
     var ambient = blendSky(AMBIENT_DAY, AMBIENT_SUNSET, AMBIENT_NIGHT, day, sunsetAmount, night);
     lightAmbient = vec4(ambient[0], ambient[1], ambient[2], 1.0);
 
-    // Sun colour: orange near the horizon, white when it is high
+    // Sun is orange near the horizon and white higher in the sky
     var sunColor = mix(SUN_COLOR_LOW, SUN_COLOR_HIGH, day);
-    // after sunset its glare fades out, so there is no orange light at night
+    // Gradually hide the sun after sunset
     var sunVisible = smoothstep(-0.15, 0.0, height);
     sunDiscColor = vec3(sunVisible * sunColor[0], sunVisible * sunColor[1], sunVisible * sunColor[2]);
-    // The moon disc appears when the sun has set
+    // Gradually show the moon after sunset
     moonDiscColor = scale(smoothstep(0.0, -MOON_RISE, height), MOON_DISC);
-    // Stars come out as the sky gets dark, at the same time as the night colours
+    // Stars become brighter as the sky gets darker
     starAmount = night;
 
-    // By day the light is the sun, at night the moon on the opposite side.
-    // Both are 0 at the horizon, so switching between them does not jump.
+    // Use sunlight during the day and moonlight at night
+    // Both light intensities reach zero at the horizon
     var sunLight = smoothstep(0.0, LIGHT_FADE, height);
     var moonLight = smoothstep(0.0, LIGHT_FADE, -height);
     if (height >= 0.0) {
@@ -199,10 +136,9 @@ function updateSky(dt) {
     lightSpecular = vec4(specular, specular, specular, 1.0);
 }
 
-// Send the sky colours to the shader and draw the sky, then the stars at night.
-// Called from render() before the grass and balls; lighting is turned back on at the end.
+// Draw the sky and stars
 function drawSky() {
-    // Sky colours for the time of day
+    // Send the current sky colours to the shader
     gl.uniform3fv(uSunDir, flatten(sunDirection));
     gl.uniform3fv(uZenithColor, flatten(zenithColor));
     gl.uniform3fv(uHorizonColor, flatten(horizonColor));
@@ -211,19 +147,19 @@ function drawSky() {
     gl.uniform3fv(uSunDiscColor, flatten(sunDiscColor));
     gl.uniform3fv(uMoonDiscColor, flatten(moonDiscColor));
 
-    // Draw the sky without lighting, with the half-sphere mesh and the cloud texture
+    // Draw the sky without object lighting
     gl.uniform1f(uUseLighting, 0.0);
     gl.bindTexture(gl.TEXTURE_2D, skySphere.texture);
     setModelView(skySphere.getModelMatrix());
     skyMesh.draw();
 
-    // Stars at night: added on top of the sky (blending ONE + ONE), the clouds texture is still bound
+    // Draw visible stars using additive blending
     if (starAmount > 0.0) {
         gl.uniform1f(uDrawStars, 1.0);
         gl.uniform1f(uStarAmount, starAmount);
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.ONE, gl.ONE);
-        // stars do not need to hide anything, so they do not write depth
+        // Disable depth writing while drawing stars
         gl.depthMask(false);
         setModelView(scalem(STAR_DISTANCE * SKY_RADIUS, STAR_DISTANCE * SKY_RADIUS, STAR_DISTANCE * SKY_RADIUS));
         starMesh.draw(gl.POINTS);
