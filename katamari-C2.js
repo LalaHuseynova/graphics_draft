@@ -37,8 +37,6 @@ var planeMesh;
 
 // All random balls lying on the plane
 var spheres = [];
-
-
 var textures = [];
 
 // 64 x 64 checkerboard
@@ -54,7 +52,6 @@ var camera;
 var sizeDisplay;
 
 // Light in world coordinates, w = 1 means it is a point light
-// updateSky() in sky.js moves it with the sun and the moon
 var lightPosition = vec4(30.0, 40.0, 20.0, 1.0);
 
 // Colours of the light
@@ -79,7 +76,8 @@ function init() {
 
     // Mouse handlers to rotate the view around the player
     canvas.onmousedown = onMouseDown;
-    // On window, so releasing the button outside the canvas also stops the drag
+
+    // track mouse movement and release even outside the canvas
     window.onmouseup = onMouseUp;
     window.onmousemove = onMouseMove;
     // Stop the drag and forget the keys if we switch to another window
@@ -223,26 +221,32 @@ function update(dt) {
     updateSky(dt);
 }
 
+// Check collisions between the katamari and other balls
 function checkCollisions() {
-    var parts = player.getParts(); // may be moved to the outer loop inside
+    var parts = player.getParts();
+
+    // loops backwardsballs can be safely removed
     for (var i = spheres.length - 1; i >= 0; i--) {
         var s = spheres[i];
+        // Check the main red ball and all attached balls
         for (var k = 0; k < parts.length; k++) {
             if (s.intersects(parts[k].position, parts[k].radius)) {
+                // Collect smaller balls and remove them from the free balls
                 if (s.radius < ATTACH_RATIO * player.effectiveRadius()) {
                     player.attach(s, k);
                     spheres.splice(i, 1);
                 } else {
+                    // Bounce back when touching a bigger ball
                     player.bounceOff(parts[k], s);
                 }
+                // Stop checking this ball after a collision
                 break;
             }
         }
     }
 }
 
-// Put SPHERE_COUNT balls at random places on the plane, no two of them can touch
-// we choose a random place and radius, if it touches another ball we throw it away and try again
+// Place random balls on the plane without overlapping
 function placeSpheres() {
     spheres = [];
     var attempts = 0;
@@ -259,11 +263,14 @@ function placeSpheres() {
         var angle = Math.random() * 2.0 * Math.PI;
         // sqrt() spreads the balls evenly, without it most of them end up near the centre
         var dist = Math.sqrt(Math.random()) * (SKY_RADIUS - PLAY_MARGIN - r);
+
         // Turn the angle and distance into x and z on the plane
         var x = dist * Math.cos(angle);
         var z = dist * Math.sin(angle);
+
         // y is the radius so the ball sits on the plane, not inside it
         var y = r;
+
         // New ball to check
         var candidate = new Sphere(vec3(x, y, z), r);
 
@@ -292,8 +299,7 @@ function setModelView(modelMatrix) {
     gl.uniformMatrix3fv(uNormalMatrix, false, flatten(normalMatrix(matrixModelview, true)));
 }
 
-// Send the material of the next object to the shader
-// mult() of two vec4 multiplies them component by component 
+// Multiply light and material colours and send them to the shader
 function setMaterial(ambient, diffuse, specular, shininess) {
     gl.uniform4fv(uAmbientProduct, flatten(mult(lightAmbient, ambient)));
     gl.uniform4fv(uDiffuseProduct, flatten(mult(lightDiffuse, diffuse)));
@@ -301,7 +307,7 @@ function setMaterial(ambient, diffuse, specular, shininess) {
     gl.uniform1f(uShininess, shininess);
 }
 
-// Draw the balls that are close to the camera, the closer they are the less visible
+// Draw balls that become transparent near the camera
 function drawFadingBalls(fading) {
     gl.enable(gl.BLEND);
     // mix the ball colour with the scene, but keep the canvas itself solid
@@ -334,14 +340,14 @@ function render() {
     var dt = Math.min((now - lastTime) / 1000.0, MAX_DT);
     lastTime = now;
 
-    // Move the player before drawing
+    // update the player, collisions and the sky before drawing
     update(dt);
 
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     transform();
     gl.uniformMatrix4fv(uProjection, false, flatten(matrixProjection));
 
-    // The light is fixed in the world, so we move it to camera coordinates with the view matrix only
+    // Convert the light position from world to camera coordinates
     gl.uniform4fv(uLightPosition, flatten(mult(matrixView, lightPosition)));
 
     // Use texture unit 0
@@ -380,7 +386,7 @@ function render() {
     // Draw the see-through balls last, so we can see the katamari through them
     drawFadingBalls(fading);
 
-    // show the size -  the radius of one ball with the same volume as the whole katamari
+    // show the effective radius and number of collected balls
     sizeDisplay.textContent = "Size: " + player.effectiveRadius().toFixed(2) + " m · balls: " + player.attachments.length;
 
     requestAnimFrame(render);

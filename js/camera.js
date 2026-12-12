@@ -17,7 +17,7 @@ class Camera {
     distanceFactor;
     aheadFactor;
 
-    // camera position in the world, saved every frame
+    // camera position in the world coordinates, saved every frame
     eye;
 
     constructor() {
@@ -28,7 +28,7 @@ class Camera {
         this.eye = vec3(0.0, 0.0, 0.0);
     }
 
-    // forward direction based on camera rotation
+    // get forward direction based on camera rotation
     getForward() {
         var angle = radians(this.yaw);
         // yaw starts at -Z, so the angle from +X is yaw - 90°.
@@ -39,13 +39,13 @@ class Camera {
         return vec3(Math.sin(angle), 0.0, -Math.cos(angle));
     }
 
-    // used for the A and D keys, and right is 90 degrees clockwise from 'forward'
+    //get the right direction for the A and D keys
     getRight() {
         var angle = radians(this.yaw);
         return vec3(Math.cos(angle), 0.0, Math.sin(angle));
     }
 
-    // calculate the camera position depending on the player size
+    // calculate the view matrix based on  player position and size
     getViewMatrix(target, radius) {
         var forward = this.getForward();
 
@@ -55,29 +55,31 @@ class Camera {
         // move the camera higher as the player grows
         var up = vec3(0.0, this.heightFactor * radius, 0.0); 
 
-        // calcualte where the camera is located
+        // calcualte camera position
         var eye = add(target, add(back, up));
 
          // camera looks a little ahead of the player
         var at = add(target, scale(this.aheadFactor * radius, forward));
 
-        // if  camera goes tooo far move it back inside the sky
+        // Keep the camera inside the sky sphere
         if (length(eye) > CAMERA_MAX_FRACTION * SKY_RADIUS) {
             eye = scale(CAMERA_MAX_FRACTION * SKY_RADIUS / length(eye), eye);
         }
-
-        // save it, the balls use it to fade out near the camera
+        // save the camera position for ball transparency
         this.eye = eye;
 
         // y axis is the up direction of the camera
         return lookAt(eye, at, vec3(0.0, 1.0, 0.0));
     }
 
-    // how visible a ball is: 1 = solid, 0 = invisible, when the camera is touching it or inside it
+    // Calculate ball opacity,  1 = visible, 0 = invisible
     getBallAlpha(s, radius) {
-        // nearClip keeps the ball invisible before the near plane can cut it open
+        // hide the ball before the camera clips it
         var nearClip = NEAR_CORNER_FACTOR * NEAR_FACTOR * radius;
+
+        // distance from the camera to the ball's surface, minus the near plane margin
         var distance = length(subtract(s.position, this.eye)) - s.radius - nearClip;
+        // keep alpha between 0 and 1
         return Math.min(Math.max(distance / FADE_DISTANCE, 0.0), 1.0);
     }
 }

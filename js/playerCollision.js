@@ -7,12 +7,11 @@
 
 "use strict";
 
-// Handle player collisions and keep it on the ground
-// Bounce back when the player touches a bigger ball
-
+// solve player collisions and keep it on the ground
+// bounce back when the player touches a bigger ball
 Player.prototype.bounceOff = function(part, s) {
 
-    // direction from the big ball to our part
+    // direction from the big ball to the part it touches
     var n = subtract(part.position, s.position);
 
     // katamari stays on the ground
@@ -49,7 +48,6 @@ Player.prototype.settleOnGround = function(dt) {
     }
 
     if (lowest < 0.0) {
-
         // A ball is under the grass, so lift the katamari up
         this.position[1] -= lowest;
 
@@ -58,6 +56,7 @@ Player.prototype.settleOnGround = function(dt) {
     }
 };
 
+// Find the outer radius of the katamari, includes all attached balls
 Player.prototype.boundingRadius = function() {
     var result = this.radius;
 
@@ -89,7 +88,6 @@ Player.prototype.bounceOffSky = function() {
         if (vn < 0.0) {
             this.velocity = subtract(this.velocity, scale((1.0 + RESTITUTION) * vn, n));
         }
-
         // Push the katamari back inside
         this.position = add(this.position, scale(reach - SKY_RADIUS, n));
     }

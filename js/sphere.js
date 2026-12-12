@@ -7,12 +7,12 @@
 
 "use strict";
 
-// All balls use the same mesh but have different positions and sizes
+// All balls share the same mesh but have different positions and sizes
 class Sphere {
     position;
     radius;
 
-    // Material variables for lighting
+    // Material properties for lighting
     materialAmbient;
     materialDiffuse;
     materialSpecular;
@@ -21,68 +21,61 @@ class Sphere {
 
     constructor(position, radius) {
 
-        // set the position and size of the ball
+        // Set the ball's position and radius
         this.position = position;
         this.radius = radius;
 
-        // generate random colours for each ball
+        // generate random colours
         var colour = vec4(Math.random(), Math.random(), Math.random(), 1.0);
-        this.materialAmbient = vec4(Math.random(), Math.random(), Math.random(), 1.0);
+        this.materialAmbient = vec4(0.5 + 0.5 * Math.random(), 0.5 + 0.5 * Math.random(), 0.5 + 0.5 * Math.random(), 1.0);
 
-        // Use the same colour for ambient and diffuse lighting
+        // use the same colour for ambient and diffuse lighting
         this.materialDiffuse = this.materialAmbient;
         this.materialSpecular = vec4(0.6, 0.6, 0.6, 1.0);
 
-        // each ball has a 50% chance of being matte or glossy
-        // low shininess gives wider highlights high shininess gives sharper ones
-        if (Math.random() < 0.5) {
-            this.shininess = 5.0 + Math.random() * 5.0;
-        } else {
-            this.shininess = 80.0 + Math.random() * 40.0;
-        }
+        // Each ball has an equal chance of being matte or shiny
+        // Low shininess gives wider highlights, high shininess gives sharper ones
+        if (Math.random() < 0.5) this.shininess = 5.0 + Math.random() * 5.0;
+         else this.shininess = 80.0 + Math.random() * 40.0;
 
-        // choose a random texture from the available ball textures
-        // we skip textures that belong to the grass, sky and player
+        // choose a random texture, excluding the grass and player textures
         this.texture = textures[FIRST_BALL_TEXTURE + Math.floor(Math.random() * (textures.length - FIRST_BALL_TEXTURE))];
     }
 
-    // model matrix using the sphere's position and radius
+    // Calculate the ball's model matrix
     getModelMatrix() {
 
-        // Set size of the sphere first after move it to its position
+        // Scale the ball and then move it to its position
         return mult(translate(this.position), scalem(this.radius, this.radius, this.radius));
     }
 
-    // check if this ball intersects with another ball or not
+    // Check if two balls overlap
     intersects(otherPosition, otherRadius) {
 
-        // find the distance between the centers of two balls
+        // Distance between the two ball centres
         var distance = length(subtract(this.position, otherPosition));
 
-        // add the radii of both balls
+        // Sum of both radii
         var minDistance = this.radius + otherRadius;
 
-        // balls intersect if the distance is smaller than the sum of radii
+        // Balls overlap if the distance is smaller than the sum of their radii
         return distance < minDistance;
     }
 
     // Draw the ball
     draw(modelMatrix) {
 
-        // if no model matrix is given- calculate it
+        // Calculate the model matrix if none is given
         if (modelMatrix === undefined) {
             modelMatrix = this.getModelMatrix();
         }
 
-        // set the material variables before drawing the sphere
+        // Set the ball's material for lighting
         setMaterial(this.materialAmbient, this.materialDiffuse, this.materialSpecular, this.shininess);
-
-        // bind the texture that belongs to this ball
+        // Use the ball's texture
         gl.bindTexture(gl.TEXTURE_2D, this.texture);
-
         setModelView(modelMatrix);
-
-        // draw the ball using the shared sphere mesh
+        // Draw the ball using the shared sphere mesh
         sphereMesh.draw();
     }
 }

@@ -7,9 +7,9 @@
 
 "use strict";
 
-// Mesh class to store the triangles of a shape and their WebGL buffers
+// Mesh class to store the triangles of a shape and their webgl buffers
 class Mesh {
-    // Arrays to store vertex data, every 3 vertices make one triangle
+    // Arrays to store vertex data- every 3 vertices make one triangle
     vertices;
     normals;
     texCoords; 
@@ -42,8 +42,10 @@ class Mesh {
 
     // Add a point of the sphere grid
     #addSpherePoint(i, j, stacks, slices) {
+
         // Latitude angle from the top
         var theta = i * Math.PI / stacks;
+
         // Longitude angle around the y-axis
         var phi = j * 2.0 * Math.PI / slices;
         var x = Math.sin(theta) * Math.cos(phi);
@@ -51,7 +53,7 @@ class Mesh {
         var z = Math.sin(theta) * Math.sin(phi);
         this.vertices.push(vec4(x, y, z, 1.0));
 
-        // Use sphere's position as its normal
+        // sphere's position as its normal
         this.normals.push(vec3(x, y, z));
         this.texCoords.push(vec2(j / slices, i / stacks));
     }
@@ -73,8 +75,10 @@ class Mesh {
 
     // Add a point of the sky grid
     #addSkyPoint(i, j, stacks, slices) {
+
         // Theta goes from 0 to 90 degrees for the upper half
         var theta = i * 0.5 * Math.PI / stacks;
+
         // Longitude angle around the y-axis
         var phi = j * 2.0 * Math.PI / slices;
         var x = Math.sin(theta) * Math.cos(phi);
@@ -90,6 +94,7 @@ class Mesh {
     // Create random stars on the upper half of the sphere
     makeStars(count) {
         for (var k = 0; k < count; k++) {
+
             // Choose random y and phi to distribute stars evenly
             var y = 0.03 + 0.97 * Math.random();
             var phi = Math.random() * 2.0 * Math.PI;
@@ -98,7 +103,7 @@ class Mesh {
             var z = r * Math.sin(phi);
             this.vertices.push(vec4(x, y, z, 1.0));
 
-            // Make most stars dim and some of them bright
+            // give stars different brightness levels, with fewer bright stars
             var brightness = 0.25 + 0.75 * Math.pow(Math.random(), 4.0);
 
             // Store brightness in normal.x
@@ -119,10 +124,12 @@ class Mesh {
             vec4(halfSize, 0.0, -halfSize, 1.0)
         ];
         var uvs = [vec2(0.0, 0.0), vec2(0.0, tiles), vec2(tiles, tiles), vec2(tiles, 0.0)];
+
        // Create two triangles using the corners
         var order = [0, 1, 2, 0, 2, 3];
         for (var k = 0; k < order.length; k++) {
             this.vertices.push(corners[order[k]]);
+            
             // All normals of the plane point up
             this.normals.push(vec3(0.0, 1.0, 0.0));
             this.texCoords.push(uvs[order[k]]);

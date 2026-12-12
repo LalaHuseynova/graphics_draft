@@ -34,7 +34,7 @@
     // size of a star in pixels, only used when we draw the stars as points
     uniform float uPointSize;
 
-    // light position, already in camera (eye) coordinates
+    // light position, already in camera/eye coordinates
     uniform vec4 uLightPosition;
 
     // vectors for the lighting, interpolated across each triangle
@@ -50,7 +50,7 @@
     varying float vStarBrightness;
 
     void main() {
-        // the sky mesh is a unit half-sphere, so its model position is already the direction
+        // the sky mesh is a unit half-sphere, so its model position is  direction
         vSkyDir = aPosition.xyz;
 
         // vertex position in camera coordinates, the camera is at the origin there
@@ -77,7 +77,7 @@
 </script>
 
 <script id="fragment-shader" type="x-shader/x-fragment">
-    // Set how many bits used for float values. Will not work otherwise.
+    // Set how many bits used for float values, will not work otherwise
     precision mediump float;
 
     // get data from the vertex shader

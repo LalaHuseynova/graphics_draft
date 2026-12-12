@@ -8,39 +8,39 @@
 
 var mouseDown = false;
 
-// Mouse position in the last event, in pixels
+// mouse position in the last event, in pixels
 var lastMouseX = 0;
 var lastMouseY = 0;
 
-// on the Azerbaijani layout 
+// WASD also works on the Azerbaijani layout
 var keysDown = {};
 
-// Start the drag and remember where the mouse is
+// start the drag and remember where the mouse is
 function onMouseDown(e) {
     mouseDown = true;
     lastMouseX = e.clientX;
     lastMouseY = e.clientY;
 }
 
-// Stop the drag
+// stop the drag
 function onMouseUp(e) {
     mouseDown = false;
 }
 
-// Rotate the camera around the player while the mouse is dragged
-// We change only the camera, the balls stay where they are
+// rotate the camera around the player while the mouse is dragged
+// change only the camera, balls stay where they are
 function onMouseMove(e) {
     if (!mouseDown) {
         return;
     }
-    // How many pixels the mouse moved since the last event
+    // how many pixels the mouse moved since the last event
     var dx = e.clientX - lastMouseX;
     var dy = e.clientY - lastMouseY;
 
-    // Moving left or right turns the camera around the player
+    // moving left or right turns the camera around the player
     camera.yaw += dx * MOUSE_SENSITIVITY;
 
-    // Moving up or down raises or lowers the camera, but only between the limits
+    // movin up or down raises or lowers the camera, but only between the limits
     camera.heightFactor -= dy * HEIGHT_SENSITIVITY;
     camera.heightFactor = Math.min(Math.max(camera.heightFactor, CAMERA_HEIGHT_MIN), CAMERA_HEIGHT_MAX);
 
@@ -48,14 +48,13 @@ function onMouseMove(e) {
     lastMouseY = e.clientY;
 }
 
-// When the window loses focus we stop the drag and forget all keys
-// otherwise the ball would keep moving because the keyup never comes
+// reset mouse and keyboard input when the window loses focus
 function onWindowBlur() {
     mouseDown = false;
     keysDown = {};
 }
 
-// Remember that a key is pressed
+// remember that a key is pressed
 function onKeyDown(e) {
     keysDown[e.code] = true;
     
@@ -65,13 +64,12 @@ function onKeyDown(e) {
     }
 }
 
-// Remember that a key is released
+// remember that a key is released
 function onKeyUp(e) {
     keysDown[e.code] = false;
 }
 
-// Direction the keys push the player, relative to the camera
-// so W always means "away from the camera", even after rotating with the mouse
+// get the player's movement direction based on the camera and pressed keys
 function getInputDirection() {
     var forward = camera.getForward();
     var right = camera.getRight();
