@@ -17,11 +17,15 @@ class Camera {
     distanceFactor;
     aheadFactor;
 
+    // camera position in the world, saved every frame
+    eye;
+
     constructor() {
         this.yaw = 0.0;
         this.heightFactor = CAMERA_HEIGHT;
         this.distanceFactor = CAMERA_DISTANCE;
         this.aheadFactor = CAMERA_AHEAD;
+        this.eye = vec3(0.0, 0.0, 0.0);
     }
 
     // forward direction based on camera rotation
@@ -62,7 +66,18 @@ class Camera {
             eye = scale(CAMERA_MAX_FRACTION * SKY_RADIUS / length(eye), eye);
         }
 
+        // save it, the balls use it to fade out near the camera
+        this.eye = eye;
+
         // y axis is the up direction of the camera
         return lookAt(eye, at, vec3(0.0, 1.0, 0.0));
+    }
+
+    // how visible a ball is: 1 = solid, 0 = invisible, when the camera is touching it or inside it
+    getBallAlpha(s, radius) {
+        // nearClip keeps the ball invisible before the near plane can cut it open
+        var nearClip = NEAR_CORNER_FACTOR * NEAR_FACTOR * radius;
+        var distance = length(subtract(s.position, this.eye)) - s.radius - nearClip;
+        return Math.min(Math.max(distance / FADE_DISTANCE, 0.0), 1.0);
     }
 }

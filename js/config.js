@@ -8,7 +8,6 @@ const SPHERE_SLICES = 48; // division around y-axis
 const SKY_RADIUS = 200.0;
 
 // Parameters for the sun's orbit and color change
-const SUN_SPEED = 2.0 * Math.PI / 60.0;
 const SUN_DISTANCE = 0.8 * SKY_RADIUS;
 const SUN_TILT = 15.0;
 const SUN_COLOR_LOW = vec4(1.0, 0.55, 0.25, 1.0);
@@ -87,7 +86,7 @@ const NEAR_FACTOR = 0.1;
 const FAR = 3.0 * SKY_RADIUS;
 
 // Maximum camera distance from the scene centre
-const CAMERA_MAX_FRACTION = 0.95;
+const CAMERA_MAX_FRACTION = 0.985;
 
 // How far behind the ball the camera is, in ball radii
 const CAMERA_DISTANCE = 6.0;
@@ -97,6 +96,12 @@ const CAMERA_HEIGHT = 4.0;
 
 // How far in front of the ball the camera looks, in ball radii
 const CAMERA_AHEAD = 6.0;
+
+// A ball starts to fade out when the camera is this close to its surface, in metres
+const FADE_DISTANCE = 2.0;
+
+// The near plane corners are up to about 1.8 times further than its centre, 2.0 to be safe
+const NEAR_CORNER_FACTOR = 2.0;
 
 // Degrees the camera turns for each pixel the mouse moves left or right
 const MOUSE_SENSITIVITY = 0.3;

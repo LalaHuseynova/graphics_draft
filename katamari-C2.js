@@ -29,6 +29,7 @@ var uSpecularProduct;
 var uShininess;
 var uImage0;
 var uUseLighting;
+var uAlpha;
 
 // Meshes for the unit sphere and the ground plane
 var sphereMesh;
@@ -37,8 +38,6 @@ var planeMesh;
 // All random balls lying on the plane
 var spheres = [];
 
-
-var skySphere;
 
 var textures = [];
 
@@ -54,15 +53,14 @@ var camera;
 
 var sizeDisplay;
 
-// Fixed light in world coordinates, w = 1 means it is a point light
+// Light in world coordinates, w = 1 means it is a point light
+// updateSky() in sky.js moves it with the sun and the moon
 var lightPosition = vec4(30.0, 40.0, 20.0, 1.0);
 
 // Colours of the light
 var lightAmbient = vec4(0.25, 0.25, 0.25, 1.0);
 var lightDiffuse = vec4(1.0, 1.0, 1.0, 1.0);
 var lightSpecular = vec4(1.0, 1.0, 1.0, 1.0);
-
-var sunAngle = 0.3;// 0=sunrise, PI/2 = noon, PI = sunset
 
 // Time of the previous frame in milliseconds
 var lastTime = 0;
@@ -114,6 +112,8 @@ function init() {
     uShininess = gl.getUniformLocation(program, "uShininess");
     uImage0 = gl.getUniformLocation(program, "uImage0");
     uUseLighting = gl.getUniformLocation(program, "uUseLighting");
+    uAlpha = gl.getUniformLocation(program, "uAlpha");
+    gl.uniform1f(uAlpha, 1.0); // everything is solid at the start
 
     // Fill the default array for texture
     texArray = new Uint8Array(4 * 64 * 64);
@@ -301,6 +301,34 @@ function setMaterial(ambient, diffuse, specular, shininess) {
     gl.uniform1f(uShininess, shininess);
 }
 
+// Draw the balls that are close to the camera, the closer they are the less visible
+function drawFadingBalls(fading) {
+    gl.enable(gl.BLEND);
+    // mix the ball colour with the scene, but keep the canvas itself solid
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE);
+    gl.depthMask(false);
+
+    // our ball triangles are clockwise, so we hide the back (inner) side
+    gl.frontFace(gl.CW);
+    gl.enable(gl.CULL_FACE);
+    gl.cullFace(gl.BACK);
+
+    for (var i = 0; i < fading.length; i++) {
+        var alpha = camera.getBallAlpha(fading[i], player.effectiveRadius());
+        if (alpha > 0.0) {
+            gl.uniform1f(uAlpha, alpha);
+            fading[i].draw();
+        }
+    }
+
+    // back to normal for the other objects
+    gl.uniform1f(uAlpha, 1.0);
+    gl.disable(gl.CULL_FACE);
+    gl.frontFace(gl.CCW);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+}
+
 function render() {
     var now = Date.now();
     var dt = Math.min((now - lastTime) / 1000.0, MAX_DT);
@@ -330,9 +358,14 @@ function render() {
     setModelView(mat4());
     planeMesh.draw();
 
-    // Draw all the random balls
+    // Draw all the solid balls, keep the ones near the camera for later
+    var fading = [];
     for (var i = 0; i < spheres.length; i++) {
-        spheres[i].draw();
+        if (camera.getBallAlpha(spheres[i], player.effectiveRadius()) < 1.0) {
+            fading.push(spheres[i]);
+        } else {
+            spheres[i].draw();
+        }
     }
 
     // Draw the katamari after the other balls
@@ -343,6 +376,9 @@ function render() {
         var att = player.attachments[k];
         att.sphere.draw(player.getAttachmentModelMatrix(att));
     }    
+
+    // Draw the see-through balls last, so we can see the katamari through them
+    drawFadingBalls(fading);
 
     // show the size -  the radius of one ball with the same volume as the whole katamari
     sizeDisplay.textContent = "Size: " + player.effectiveRadius().toFixed(2) + " m · balls: " + player.attachments.length;
