@@ -13,7 +13,7 @@ Underlined paragraphs describe discussions and decisions. The other paragraphs r
 
 25 November 2026
 ---
-<ins>The team agreed to aim for at least two meaningful commits on each working day. They would also keep the Developer Log up to date. This would make it easier to follow each member's contribution as the project developed. The record needed to explain what had changed and why the change was useful.</ins>
+<ins>Based on today's online team discussion the team agreed to aim for at least two meaningful commits on each working day. They would also keep the Developer Log up to date. This would make it easier to follow each member's contribution as the project developed. The record needed to explain what had changed and why the change was useful.</ins>
 
 <ins>They also agreed to share links to AI conversations when they used AI for help. This would show what help they had received and give the others a way to follow the explanation. Staying in contact was part of the plan too. If someone needed another person's code or became stuck, they would discuss how to continue.</ins>
 
