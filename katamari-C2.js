@@ -10,10 +10,12 @@ var canvas;
 var gl;
 var program;
 
-
-var matrixProjection = mat4(); // camera space to clip space
-var matrixView = mat4(); // world to camera space
-var matrixModelview = mat4(); // matrixView * model matrix
+// camera space to clip space
+var matrixProjection = mat4(); 
+// world to camera space
+var matrixView = mat4(); 
+// matrixView * model matrix
+var matrixModelview = mat4(); 
 
 // Shader atribute and uniform locations
 var aPosition;
